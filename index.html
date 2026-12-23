@@ -34,6 +34,7 @@
         <button class="tab-btn" data-tab="analytics">Analytics</button>
         <button class="tab-btn" data-tab="practice">Practice</button>
         <button class="tab-btn" data-tab="live-room">Live Room</button>
+        <button class="tab-btn" data-tab="teams">Teams</button>
       </nav>
 
       <main>
@@ -521,6 +522,137 @@
         </section>
         <button type="button" id="roomLeave" class="btn btn-secondary hidden">Leave room</button>
       </div>
+      <div id="view-teams" class="view hidden">
+        <section class="card" aria-labelledby="teamsTitle">
+          <div class="teams-intro">
+            <div>
+              <h2 class="section-title" id="teamsTitle">Teams</h2>
+              <p>Record independent forecasts, make assumptions visible, and review the outcome together.</p>
+            </div>
+            <button type="button" class="btn btn-secondary" id="teamsExport">Export Team Data (JSON)</button>
+          </div>
+          <p class="notice">No individual rankings are shown to managers by default — team calibration stays focused on shared assumptions and group accuracy.</p>
+          <p class="helper">Use one browser for a shared session. Forecasts are hidden in this view until everyone submits, but are not encrypted or protected from people with access to this browser’s storage.</p>
+          <div class="form-group hidden" id="teamsPicker">
+            <label for="teamsDecisionSelect">Team decision</label>
+            <select id="teamsDecisionSelect"></select>
+          </div>
+          <p id="teamsEmpty" class="helper">No team decisions yet. Create one to start forecasting.</p>
+          <details id="teamsNewDecision" open>
+            <summary>New team decision</summary>
+            <form id="teamsCreate" class="teams-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="teamTitle">Team decision title</label>
+                  <input id="teamTitle" name="title" type="text" maxlength="200" required>
+                </div>
+                <div class="form-group">
+                  <label for="teamResolveBy">Resolution date</label>
+                  <input id="teamResolveBy" name="resolveBy" type="date" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="teamClaim">Measurable claim</label>
+                <textarea id="teamClaim" name="claim" maxlength="500" required></textarea>
+              </div>
+              <div class="form-group">
+                <label for="teamMembers">Team members</label>
+                <input id="teamMembers" name="members" type="text" maxlength="4100" required aria-describedby="teamMembersHint">
+                <p id="teamMembersHint" class="helper">Use at least two distinct labels, separated by commas.</p>
+              </div>
+              <button type="submit" class="btn btn-primary">Create team decision</button>
+            </form>
+          </details>
+        </section>
+        <p id="teamsStatus" role="status" class="helper"></p>
+        <p id="teamsError" role="alert" class="storage-error hidden"></p>
+        <div id="teamsWorkspace" class="hidden">
+          <section class="card" aria-labelledby="teamsDecisionTitle">
+            <h3 class="section-title" id="teamsDecisionTitle" tabindex="-1"></h3>
+            <p id="teamsClaim" class="teams-copy"></p>
+            <p class="helper">Resolution date: <time id="teamsDue"></time></p>
+            <div class="teams-forecast">
+              <div>
+                <h4>Forecast participation</h4>
+                <p id="teamsProgress"></p>
+                <ul id="teamsRoster" class="teams-roster"></ul>
+              </div>
+              <div>
+                <form id="teamsSubmit">
+                  <h4>Private forecast</h4>
+                  <p class="helper">Select your own label. Your note stays out of the team view and export.</p>
+                  <div class="form-group">
+                    <label for="teamsMember">Roster member</label>
+                    <select id="teamsMember" name="member" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="teamsProbability">Forecast probability (0–100%)</label>
+                    <input id="teamsProbability" name="probability" type="number" min="0" max="100" step="1" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="teamsPrivateNote">Private note (optional)</label>
+                    <textarea id="teamsPrivateNote" name="note" maxlength="1000"></textarea>
+                  </div>
+                  <button type="submit" class="btn btn-primary">Submit private forecast</button>
+                </form>
+                <section id="teamsGroup" class="hidden" aria-labelledby="teamsGroupTitle">
+                  <h4 id="teamsGroupTitle">Group forecast</h4>
+                  <dl class="teams-metrics">
+                    <div><dt>Mean probability</dt><dd id="teamsMean"></dd></div>
+                    <div><dt>Median probability</dt><dd id="teamsMedian"></dd></div>
+                    <div><dt>Min–max spread</dt><dd id="teamsSpread"></dd></div>
+                  </dl>
+                  <p class="helper">Anonymized forecasts, sorted low to high:</p>
+                  <ul id="teamsAnonymousForecasts" class="teams-forecasts" aria-label="Anonymized forecasts"></ul>
+                </section>
+              </div>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="teamsAssumptionsTitle">
+            <h3 class="section-title" id="teamsAssumptionsTitle">Shared assumptions</h3>
+            <p id="teamsNoAssumptions" class="helper">No shared assumptions yet.</p>
+            <ul id="teamsAssumptions" class="teams-assumption-list"></ul>
+            <form id="teamsAddAssumption">
+              <div class="form-group">
+                <label for="teamsAssumptionText">New shared assumption</label>
+                <input id="teamsAssumptionText" name="assumption" type="text" maxlength="300" required>
+              </div>
+              <button type="submit" class="btn btn-secondary">Add assumption</button>
+            </form>
+          </section>
+          <section class="card" aria-labelledby="teamsReviewTitle">
+            <h3 class="section-title" id="teamsReviewTitle" tabindex="-1">Resolution review</h3>
+            <p id="teamsReviewWaiting" class="helper">The review opens once every roster member has submitted.</p>
+            <form id="teamsResolve" class="hidden">
+              <p>Before saving, mark each shared assumption Held or Broke in the list above.</p>
+              <div class="form-group">
+                <label for="teamsOutcome">Actual outcome</label>
+                <select id="teamsOutcome" name="outcome" required>
+                  <option value="">Choose an outcome</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                  <option value="ambiguous">Ambiguous</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="teamsReviewNote">Shared resolution review note</label>
+                <textarea id="teamsReviewNote" name="note" maxlength="1500" required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">Save resolution review</button>
+            </form>
+            <div id="teamsResolved" class="hidden">
+              <dl class="teams-metrics">
+                <div><dt>Team mean forecast</dt><dd id="teamsReviewMean"></dd></div>
+                <div><dt>Actual outcome</dt><dd id="teamsActual"></dd></div>
+                <div><dt>Team Brier score</dt><dd id="teamsBrier"></dd></div>
+              </dl>
+              <p id="teamsCalibration"></p>
+              <h4>Shared review note</h4>
+              <p id="teamsRecordedReview" class="teams-copy"></p>
+            </div>
+          </section>
+        </div>
+      </div>
       </main>
 
       <!-- Scripts -->
@@ -533,6 +665,8 @@
       <script src="js/room-client.js"></script>
       <script src="js/qr.js"></script>
       <script src="js/rooms.js"></script>
+      <script src="js/teams.js"></script>
+      <script src="js/teams-ui.js"></script>
       <script src="js/ui.js"></script>
 
     </div>

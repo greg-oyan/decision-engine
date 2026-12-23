@@ -60,3 +60,7 @@ GitHub Actions runs these checks on pull requests and pushes to `master`. The bu
 ## Optional live rooms
 
 Host an anonymous calibration exercise for a group: participants join on phones by QR code, and the big screen compares room confidence with actual accuracy. Rooms are off by default and do not need an account or a paid service. See [local setup, deployment options and limits](docs/LIVE_ROOMS.md) and the [reusable room-client API](docs/ROOM_CLIENT_API.md). Run `npm run test:load` to measure a 300-phone room.
+
+## Team decisions
+
+The **Teams** tab supports a facilitated session on one trusted browser. Collect forecasts before displaying group probabilities, keep a shared assumption list, and review the outcome without individual rankings. See the [team workflow, export options, and privacy limits](docs/TEAMS.md).

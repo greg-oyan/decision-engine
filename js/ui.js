@@ -6,6 +6,7 @@
 var currentView = 'new-entry';
 var currentDetailId = null;
 var currentTooltipTrigger = null;
+var renderTeams;
 
 // Debounce helper
 function debounce(func, wait) {
@@ -43,6 +44,8 @@ function switchTab(tabName) {
     renderAnalytics();
   } else if (tabName === 'practice') {
     renderPractice();
+  } else if (tabName === 'teams') {
+    renderTeams();
   }
 }
 
@@ -1052,6 +1055,7 @@ function initApp() {
   if (!initStore()) showStorageError();
   initForm();
   initPractice();
+  renderTeams = initTeams();
   initTooltips();
   loadCalibrationChart();
 
