@@ -1,5 +1,7 @@
 # Decision Friction Engine
 
+Created by [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff)
+
 **Force System 2 thinking. Track your forecast calibration over time.**
 
 Most bad decisions aren't made — they're slid into. This app adds deliberate friction to consequential decisions: before you commit, it makes you state a measurable claim, assign a probability, name your assumptions, and set a resolution date. Then it scores you against reality.
