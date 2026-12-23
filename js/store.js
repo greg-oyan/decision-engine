@@ -16,13 +16,14 @@ function generateId() {
  */
 function initStore() {
   var raw = localStorage.getItem(CONSTANTS.storageKey);
-  if (!raw) {
+  if (raw === null) {
     var initial = { schemaVersion: CONSTANTS.schemaVersion, entries: [] };
     localStorage.setItem(CONSTANTS.storageKey, JSON.stringify(initial));
     return initial;
   }
 
   var data = JSON.parse(raw);
+  if (!data || !Array.isArray(data.entries)) throw new Error('Invalid decision store.');
 
   if (data.schemaVersion < CONSTANTS.schemaVersion) {
     migrateSchema(data);

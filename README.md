@@ -26,3 +26,32 @@ Open `index.html` in a browser. That's it.
 ## Built with
 
 Vanilla HTML/CSS/JS, built with AI coding tools as part of a broader exploration of decision quality and judgment under uncertainty.
+
+## Who it's for
+
+People who want to record what they expect to happen before a decision and compare those forecasts with what actually happened.
+
+![My Decisions view with an empty journal, filters, and the Export data button](screenshots/my-decisions-390.png)
+
+## Testing & CI
+
+To serve the app locally, run `python3 -m http.server 8080` and open <http://localhost:8080/>.
+For the checks, use Node.js 24 and Python 3:
+
+```sh
+npm ci
+npx playwright install --with-deps chromium
+npm run lint
+npm run test:unit
+npm run build
+npm test
+npm run audit:prod
+```
+
+GitHub Actions runs these checks on pull requests and pushes to `master`. The build copies the static app into `dist/`; no transpilation or bundling is needed.
+
+## Limits
+
+- Decisions stay in this browser and are tied to this site's address. Clearing site data or switching browsers, devices, or addresses can make them unavailable. Use **My Decisions → Export data** to keep a JSON copy. Exports contain your decision content; store them somewhere private. The app does not yet import them.
+- The chart library loads from a CDN. If it cannot load, the app still works when the page is available, and the calibration table remains available.
+- Calibration is based on your resolved binary forecasts. The chart and table appear after five such resolutions; that threshold does not make the results conclusive.

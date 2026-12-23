@@ -5,6 +5,7 @@
 
 var currentView = 'new-entry';
 var currentDetailId = null;
+var currentTooltipTrigger = null;
 
 // Debounce helper
 function debounce(func, wait) {
@@ -23,9 +24,13 @@ function debounce(func, wait) {
 
 function switchTab(tabName) {
   currentView = tabName;
+  hideAllTooltips();
 
   document.querySelectorAll('.tab-btn').forEach(function(btn) {
-    btn.classList.toggle('active', btn.dataset.tab === tabName);
+    var active = btn.dataset.tab === tabName;
+    btn.classList.toggle('active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
   });
 
   document.querySelectorAll('.view').forEach(function(view) {
@@ -65,10 +70,12 @@ function initForm() {
   });
 
   document.getElementById('addAssumption').addEventListener('click', function() {
-    addDynamicRow('assumptions', 'Assumption');
+    var input = addDynamicRow('assumptions', 'Assumption');
+    if (input) input.focus();
   });
   document.getElementById('addCounterfactual').addEventListener('click', function() {
-    addDynamicRow('counterfactuals', 'Failure mode');
+    var input = addDynamicRow('counterfactuals', 'Failure mode');
+    if (input) input.focus();
   });
 
   // Set min date to today
@@ -88,21 +95,35 @@ function addDynamicRow(containerId, placeholder) {
 
   if (rows.length >= rules.maxItems) return;
 
-  var index = rows.length + 1;
   var row = document.createElement('div');
   row.className = 'dynamic-row';
   row.innerHTML =
-    '<input type="text" placeholder="' + placeholder + ' ' + index + '" maxlength="' + rules.itemMaxLength + '">' +
-    '<button type="button" class="btn-remove-row" title="Remove">\u00d7</button>';
+    '<input type="text" maxlength="' + rules.itemMaxLength + '">' +
+    '<button type="button" class="btn-remove-row">\u00d7</button>';
 
   row.querySelector('.btn-remove-row').addEventListener('click', function() {
-    var currentRows = container.querySelectorAll('.dynamic-row');
-    if (currentRows.length > rules.minItems) {
-      row.remove();
-    }
+    var next = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    labelRows();
+    next.querySelector('input').focus();
   });
 
   container.appendChild(row);
+  labelRows();
+  return row.querySelector('input');
+
+  function labelRows() {
+    var currentRows = container.querySelectorAll('.dynamic-row');
+    currentRows.forEach(function(currentRow, i) {
+      var name = placeholder + ' ' + (i + 1);
+      var input = currentRow.querySelector('input');
+      var remove = currentRow.querySelector('.btn-remove-row');
+      input.placeholder = name;
+      input.setAttribute('aria-label', name);
+      remove.setAttribute('aria-label', 'Remove ' + name.toLowerCase());
+      remove.disabled = currentRows.length <= rules.minItems;
+    });
+  }
 }
 
 function clearForm() {
@@ -143,14 +164,28 @@ function clearForm() {
 
 function clearValidationErrors() {
   document.querySelectorAll('.field-error').forEach(function(el) { el.textContent = ''; });
-  document.querySelectorAll('.input-error').forEach(function(el) { el.classList.remove('input-error'); });
+  document.querySelectorAll('.input-error').forEach(function(el) {
+    el.classList.remove('input-error');
+    var input = el.matches('input, textarea, select') ? el : el.querySelector('input');
+    if (input) {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+  });
 }
 
 function showFieldError(fieldId, message) {
   var errorEl = document.getElementById(fieldId + '-error');
   if (errorEl) errorEl.textContent = message;
   var inputEl = document.getElementById(fieldId);
-  if (inputEl) inputEl.classList.add('input-error');
+  if (inputEl) {
+    inputEl.classList.add('input-error');
+    var input = inputEl.matches('input, textarea, select') ? inputEl : inputEl.querySelector('input');
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', errorEl.id);
+    }
+  }
 }
 
 function getDynamicRowValues(containerId) {
@@ -198,10 +233,8 @@ function validateForm() {
   var evidence = document.getElementById('evidenceToChangeMind').value.trim();
   if (!evidence) { showFieldError('evidenceToChangeMind', 'Required.'); valid = false; }
 
-  // Scroll to first error
   if (!valid) {
-    var firstError = document.querySelector('.field-error:not(:empty)');
-    if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.querySelector('[aria-invalid="true"]').focus();
   }
 
   return valid;
@@ -232,10 +265,11 @@ function handleSaveEntry() {
     evidenceToChangeMind: document.getElementById('evidenceToChangeMind').value.trim()
   };
 
-  saveEntry(entry);
+  if (!withStorage(function() { return saveEntry(entry); })) return;
   clearForm();
   showToast('Decision saved.');
   switchTab('entries');
+  document.querySelector('.tab-btn[data-tab="entries"]').focus();
 }
 
 // ============================================
@@ -263,7 +297,8 @@ function showToast(message) {
 // ============================================
 
 function renderEntryList() {
-  var entries = getAllEntries();
+  var entries = withStorage(getAllEntries);
+  if (!entries) return;
   var searchTerm = (document.getElementById('searchInput').value || '').toLowerCase().trim();
   var categoryFilter = document.getElementById('categoryFilter').value;
   var statusFilter = document.getElementById('statusFilter').value;
@@ -334,7 +369,7 @@ function renderEntryList() {
     html +=
       '<div class="entry-card" data-id="' + entry.id + '">' +
         '<div class="entry-card-header">' +
-          '<h3 class="entry-card-title">' + escapeHtml(entry.title) + '</h3>' +
+          '<h3 class="entry-card-title"><button type="button" class="entry-card-link">' + escapeHtml(entry.title) + '</button></h3>' +
           '<div class="entry-card-badges">' + statusBadge + '</div>' +
         '</div>' +
         '<div class="entry-card-meta">' +
@@ -361,13 +396,14 @@ function renderEntryList() {
 
 function showDetail(id) {
   currentDetailId = id;
-  var entry = getEntry(id);
+  var entry = withStorage(function() { return getEntry(id); });
   if (!entry) return;
 
   document.getElementById('entryDetail').classList.remove('hidden');
   document.getElementById('entryListContainer').classList.add('hidden');
 
   renderDetail(entry);
+  document.querySelector('#entryDetailContent h3').focus();
 }
 
 function hideDetail() {
@@ -398,7 +434,7 @@ function renderDetail(entry) {
 
   var html =
     '<div class="detail-header">' +
-      '<h2>' + escapeHtml(entry.title) + '</h2>' +
+      '<h3 tabindex="-1">' + escapeHtml(entry.title) + '</h3>' +
       '<div>' + statusBadge + '</div>' +
     '</div>' +
 
@@ -503,9 +539,10 @@ function renderDetail(entry) {
   if (btnArchive) {
     btnArchive.addEventListener('click', function() {
       if (confirm('Archive this decision? It will be hidden from the default list.')) {
-        archiveEntry(entry.id);
+        if (!withStorage(function() { return archiveEntry(entry.id); })) return;
         showToast('Decision archived.');
         hideDetail();
+        document.getElementById('statusFilter').focus();
       }
     });
   }
@@ -513,9 +550,11 @@ function renderDetail(entry) {
   var btnUnarchive = document.getElementById('btnUnarchive');
   if (btnUnarchive) {
     btnUnarchive.addEventListener('click', function() {
-      unarchiveEntry(entry.id);
+      var restored = withStorage(function() { return unarchiveEntry(entry.id); });
+      if (!restored) return;
       showToast('Decision unarchived.');
-      renderDetail(getEntry(entry.id));
+      renderDetail(restored);
+      document.querySelector('#entryDetailContent h3').focus();
     });
   }
 }
@@ -533,8 +572,8 @@ function showResolveForm(entry) {
       '<h3>Resolve: ' + escapeHtml(entry.title) + '</h3>' +
       '<p class="resolve-reminder">Your forecast was <strong>' + entry.forecastProbability + '%</strong> (' + getProbabilityLabel(entry.forecastProbability) + ')</p>' +
 
-      '<div class="form-group">' +
-        '<label>Outcome</label>' +
+      '<fieldset class="form-group" aria-describedby="resolveOutcome-error">' +
+        '<legend>Outcome</legend>' +
         '<div class="outcome-options">';
 
   for (var i = 0; i < CONSTANTS.outcomes.length; i++) {
@@ -548,15 +587,15 @@ function showResolveForm(entry) {
 
   html +=
         '</div>' +
-        '<span class="field-error" id="resolveOutcome-error"></span>' +
-      '</div>' +
+        '<span class="field-error" id="resolveOutcome-error" role="alert"></span>' +
+      '</fieldset>' +
 
       '<div class="form-group">' +
         '<label for="resolveNotes">Notes (optional)</label>' +
         '<textarea id="resolveNotes" rows="3" placeholder="What happened? What did you learn?"></textarea>' +
       '</div>' +
 
-      '<div class="brier-preview hidden" id="brierPreview"></div>' +
+      '<div class="brier-preview hidden" id="brierPreview" role="status"></div>' +
 
       '<div class="resolve-actions">' +
         '<button id="confirmResolve" class="btn btn-primary">Confirm Resolution</button>' +
@@ -566,13 +605,12 @@ function showResolveForm(entry) {
 
   resolveContainer.innerHTML = html;
 
-  // Scroll to resolve form
-  resolveContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
   // Live Brier preview
   var radios = resolveContainer.querySelectorAll('input[name="resolveOutcome"]');
+  radios[0].focus();
   radios.forEach(function(radio) {
     radio.addEventListener('change', function() {
+      document.getElementById('resolveOutcome-error').textContent = '';
       var outcome = radio.value;
       var preview = document.getElementById('brierPreview');
 
@@ -593,20 +631,24 @@ function showResolveForm(entry) {
     var selected = resolveContainer.querySelector('input[name="resolveOutcome"]:checked');
     if (!selected) {
       document.getElementById('resolveOutcome-error').textContent = 'Select an outcome.';
+      radios[0].focus();
       return;
     }
 
     var notes = document.getElementById('resolveNotes').value.trim();
-    resolveEntry(entry.id, selected.value, notes);
+    var resolved = withStorage(function() { return resolveEntry(entry.id, selected.value, notes); });
+    if (!resolved) return;
 
     resolveContainer.classList.add('hidden');
     showToast('Decision resolved.');
-    renderDetail(getEntry(entry.id));
+    renderDetail(resolved);
+    document.querySelector('#entryDetailContent h3').focus();
   });
 
   // Cancel
   document.getElementById('cancelResolve').addEventListener('click', function() {
     resolveContainer.classList.add('hidden');
+    document.getElementById('btnResolve').focus();
   });
 }
 
@@ -615,7 +657,8 @@ function showResolveForm(entry) {
 // ============================================
 
 function renderAnalytics() {
-  var entries = getAllEntries();
+  var entries = withStorage(getAllEntries);
+  if (!entries) return;
   var stats = getSummaryStats(entries);
   var bins = getCalibrationBins(entries);
   var notable = getNotableDecisions(entries);
@@ -697,10 +740,17 @@ function renderAnalytics() {
 function initTooltips() {
   document.addEventListener('click', function(e) {
     if (e.target.classList.contains('tooltip-trigger')) {
-      e.preventDefault();
-      e.stopPropagation();
-      showTooltipPopup(e.target);
+      if (e.target === currentTooltipTrigger) hideAllTooltips();
+      else showTooltipPopup(e.target);
+    } else if (!e.target.closest('.tooltip-popup')) {
+      hideAllTooltips();
     }
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') hideAllTooltips();
+  });
+  document.querySelectorAll('.tooltip-trigger').forEach(function(trigger) {
+    trigger.setAttribute('aria-expanded', 'false');
   });
 }
 
@@ -715,9 +765,14 @@ function showTooltipPopup(trigger) {
   if (entry.example) content += '<br><em>' + entry.example + '</em>';
 
   var tooltip = document.createElement('div');
+  tooltip.id = 'glossaryTooltip';
   tooltip.className = 'tooltip-popup';
+  tooltip.setAttribute('role', 'tooltip');
   tooltip.innerHTML = content;
   document.body.appendChild(tooltip);
+  currentTooltipTrigger = trigger;
+  trigger.setAttribute('aria-expanded', 'true');
+  trigger.setAttribute('aria-describedby', tooltip.id);
 
   var rect = trigger.getBoundingClientRect();
   var tooltipRect = tooltip.getBoundingClientRect();
@@ -732,13 +787,41 @@ function showTooltipPopup(trigger) {
   tooltip.style.top = (top + window.scrollY) + 'px';
   tooltip.style.left = left + 'px';
 
-  setTimeout(function() {
-    document.addEventListener('click', hideAllTooltips, { once: true });
-  }, 10);
 }
 
 function hideAllTooltips() {
-  document.querySelectorAll('.tooltip-popup').forEach(function(t) { t.remove(); });
+  if (!currentTooltipTrigger) return;
+
+  currentTooltipTrigger.setAttribute('aria-expanded', 'false');
+  currentTooltipTrigger.removeAttribute('aria-describedby');
+  currentTooltipTrigger = null;
+  document.getElementById('glossaryTooltip').remove();
+}
+
+function withStorage(action) {
+  try {
+    return action();
+  } catch {
+    var error = document.getElementById('storageError');
+    error.textContent = 'Could not read or save decisions in this browser. If you can, export your data before troubleshooting.';
+    error.classList.remove('hidden');
+    return null;
+  }
+}
+
+function exportData() {
+  var raw = withStorage(function() {
+    var stored = localStorage.getItem(CONSTANTS.storageKey);
+    return stored === null ? JSON.stringify(initStore()) : stored;
+  });
+  if (raw === null) return;
+
+  var link = document.createElement('a');
+  var url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+  link.href = url;
+  link.download = 'decision-engine-data.json';
+  link.click();
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
 }
 
 // ============================================
@@ -772,9 +855,10 @@ function formatDateTime(isoString) {
 // ============================================
 
 function initApp() {
-  initStore();
+  withStorage(initStore);
   initForm();
   initTooltips();
+  loadCalibrationChart();
 
   // Tab switching
   document.querySelectorAll('.tab-btn').forEach(function(btn) {
@@ -782,7 +866,14 @@ function initApp() {
   });
 
   // Back button
-  document.getElementById('btnBack').addEventListener('click', hideDetail);
+  document.getElementById('btnBack').addEventListener('click', function() {
+    var id = currentDetailId;
+    hideDetail();
+    var card = Array.from(document.querySelectorAll('.entry-card')).find(function(el) { return el.dataset.id === id; });
+    if (card) card.querySelector('button').focus();
+    else document.getElementById('searchInput').focus();
+  });
+  document.getElementById('exportData').addEventListener('click', exportData);
 
   // Search & filters
   var debouncedRender = debounce(renderEntryList, 200);

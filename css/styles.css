@@ -170,11 +170,17 @@ header h1 {
 }
 
 /* Labels + hints */
-label {
+label,
+.form-label {
   display: block;
   font-weight: 700;
   font-size: 13px;
   margin-bottom: 6px;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .required-hint {
@@ -313,6 +319,30 @@ select:focus {
   width: 100%;
 }
 
+.export-data { margin-bottom: var(--space-md); }
+
+.entry-card { cursor: pointer; }
+
+.entry-card-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entry-card-link:hover { text-decoration: underline; }
+
+.storage-error {
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  color: var(--danger);
+  background: var(--bg-card);
+}
+
 /* Entry detail / actions */
 .detail-actions {
   display: flex;
@@ -387,8 +417,9 @@ select:focus {
 
 /* Chart container */
 .chart-container {
+  position: relative;
   width: 100%;
-  min-height: 260px;
+  height: 260px;
 }
 
 /* Tooltip trigger */
@@ -396,6 +427,19 @@ select:focus {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.label-with-tooltip > label { margin-bottom: 0; }
+
+.tooltip-popup {
+  position: absolute;
+  z-index: 1;
+  max-width: min(320px, calc(100vw - 20px));
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
 }
 
 .tooltip-trigger {

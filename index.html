@@ -28,11 +28,14 @@
       </header>
 
       <!-- Tab bar -->
-      <nav class="tab-bar">
+      <nav class="tab-bar" aria-label="Decision views">
         <button class="tab-btn active" data-tab="new-entry">+ New Entry</button>
         <button class="tab-btn" data-tab="entries">My Decisions</button>
         <button class="tab-btn" data-tab="analytics">Analytics</button>
       </nav>
+
+      <main>
+      <p id="storageError" class="storage-error hidden" role="alert"></p>
 
       <!-- ========== VIEW: NEW ENTRY ========== -->
       <div id="view-new-entry" class="view">
@@ -40,7 +43,7 @@
 
           <!-- Section 1: The Claim -->
           <div class="form-section">
-            <h3 class="form-section-title">The Claim</h3>
+            <h2 class="form-section-title">The Claim</h2>
 
             <div class="form-group">
               <label for="entryTitle">Title</label>
@@ -79,13 +82,13 @@
 
           <!-- Section 2: Your Forecast -->
           <div class="form-section">
-            <h3 class="form-section-title">Your Forecast</h3>
+            <h2 class="form-section-title">Your Forecast</h2>
 
             <div class="form-group">
-              <label class="label-with-tooltip">
-                Probability this happens
-                <button type="button" class="tooltip-trigger" data-glossary="forecastProbability">?</button>
-              </label>
+              <div class="label-with-tooltip">
+                <label for="forecastProbability">Probability this happens</label>
+                <button type="button" class="tooltip-trigger" data-glossary="forecastProbability" aria-label="About forecast probability">?</button>
+              </div>
               <div class="slider-group">
                 <input type="range" id="forecastProbability" min="0" max="100" value="50" class="slider">
                 <span class="slider-value" id="probValue">50%</span>
@@ -94,10 +97,10 @@
             </div>
 
             <div class="form-group">
-              <label class="label-with-tooltip">
-                Confidence in this estimate
-                <button type="button" class="tooltip-trigger" data-glossary="forecastConfidence">?</button>
-              </label>
+              <div class="label-with-tooltip">
+                <label for="forecastConfidence">Confidence in this estimate</label>
+                <button type="button" class="tooltip-trigger" data-glossary="forecastConfidence" aria-label="About forecast confidence">?</button>
+              </div>
               <div class="slider-group">
                 <input type="range" id="forecastConfidence" min="0" max="100" value="50" class="slider">
                 <span class="slider-value" id="confValue">50%</span>
@@ -108,7 +111,7 @@
 
           <!-- Section 3: Assumptions -->
           <div class="form-section">
-            <h3 class="form-section-title">Assumptions <span class="required-hint">(minimum 3)</span></h3>
+            <h2 class="form-section-title">Assumptions <span class="required-hint">(minimum 3)</span></h2>
             <div id="assumptions">
               <!-- Dynamic rows added by JS -->
             </div>
@@ -118,13 +121,13 @@
 
           <!-- Section 4: Reality Check -->
           <div class="form-section">
-            <h3 class="form-section-title">Reality Check</h3>
+            <h2 class="form-section-title">Reality Check</h2>
 
             <div class="form-group">
-              <label class="label-with-tooltip">
-                Base rate estimate (optional, 0&ndash;100%)
-                <button type="button" class="tooltip-trigger" data-glossary="baseRate">?</button>
-              </label>
+              <div class="label-with-tooltip">
+                <label for="baseRateEstimate">Base rate estimate (optional, 0&ndash;100%)</label>
+                <button type="button" class="tooltip-trigger" data-glossary="baseRate" aria-label="About base rates">?</button>
+              </div>
               <input type="number" id="baseRateEstimate" min="0" max="100" step="1" placeholder="e.g. 30">
             </div>
 
@@ -134,11 +137,11 @@
             </div>
 
             <div class="form-group">
-              <label class="label-with-tooltip">
-                Failure modes / counterfactuals
+              <div class="label-with-tooltip">
+                <strong class="form-label">Failure modes / counterfactuals</strong>
                 <span class="required-hint">(minimum 2)</span>
-                <button type="button" class="tooltip-trigger" data-glossary="counterfactuals">?</button>
-              </label>
+                <button type="button" class="tooltip-trigger" data-glossary="counterfactuals" aria-label="About failure modes">?</button>
+              </div>
             </div>
 
             <div id="counterfactuals">
@@ -150,10 +153,10 @@
 
           <!-- Section 5: Incentives -->
           <div class="form-section">
-            <h3 class="form-section-title label-with-tooltip">
+            <h2 class="form-section-title label-with-tooltip">
               Incentives
-              <button type="button" class="tooltip-trigger" data-glossary="incentives">?</button>
-            </h3>
+              <button type="button" class="tooltip-trigger" data-glossary="incentives" aria-label="About incentives">?</button>
+            </h2>
 
             <div class="form-group">
               <label for="stakeholders">Key stakeholders</label>
@@ -170,7 +173,7 @@
 
           <!-- Section 6: Pre-commitment -->
           <div class="form-section">
-            <h3 class="form-section-title">Pre-commitment</h3>
+            <h2 class="form-section-title">Pre-commitment</h2>
 
             <div class="form-group">
               <label for="evidenceToChangeMind">What evidence would change your mind?</label>
@@ -194,8 +197,14 @@
 
           <!-- List container -->
           <div id="entryListContainer">
+            <button type="button" id="exportData" class="btn btn-secondary export-data">Export data</button>
             <div class="filters-bar">
+              <div>
+              <label for="searchInput">Search decisions</label>
               <input type="text" id="searchInput" placeholder="Search title or claim..." class="search-input">
+              </div>
+              <div>
+              <label for="categoryFilter">Filter by category</label>
               <select id="categoryFilter">
                 <option value="">All categories</option>
                 <option value="work">Work</option>
@@ -205,12 +214,16 @@
                 <option value="health">Health</option>
                 <option value="other">Other</option>
               </select>
+              </div>
+              <div>
+              <label for="statusFilter">Filter by status</label>
               <select id="statusFilter">
                 <option value="all">Open + Resolved</option>
                 <option value="open">Open only</option>
                 <option value="resolved">Resolved only</option>
                 <option value="archived">Archived</option>
               </select>
+              </div>
             </div>
 
             <div id="entryListContent">
@@ -258,7 +271,7 @@
               <span class="stat-number" id="statAvgBrier">&mdash;</span>
               <span class="stat-label label-with-tooltip">
                 Avg Brier
-                <button type="button" class="tooltip-trigger" data-glossary="brierScore">?</button>
+                <button type="button" class="tooltip-trigger" data-glossary="brierScore" aria-label="About the Brier score">?</button>
               </span>
             </div>
             <div class="stat-card">
@@ -271,17 +284,18 @@
         <div class="card" id="calibrationChartContainer">
           <h3 class="card-title label-with-tooltip">
             Calibration Chart
-            <button type="button" class="tooltip-trigger" data-glossary="calibration">?</button>
+            <button type="button" class="tooltip-trigger" data-glossary="calibration" aria-label="About calibration">?</button>
           </h3>
-          <div class="chart-container">
-            <canvas id="calibrationChart"></canvas>
+          <p id="calibrationChartStatus" role="status" class="helper"></p>
+          <div class="chart-container hidden">
+            <canvas id="calibrationChart" role="img" aria-label="Forecast calibration chart. The data is also in the Calibration by Bin table below."></canvas>
           </div>
         </div>
 
         <div class="card" id="calibrationTableContainer">
           <h3 class="card-title label-with-tooltip">
             Calibration by Bin
-            <button type="button" class="tooltip-trigger" data-glossary="overconfidenceGap">?</button>
+            <button type="button" class="tooltip-trigger" data-glossary="overconfidenceGap" aria-label="About the overconfidence gap">?</button>
           </h3>
           <div class="table-responsive">
             <table class="cal-table">
@@ -306,9 +320,9 @@
         </div>
 
       </div>
+      </main>
 
       <!-- Scripts -->
-      <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
       <script src="js/constants.js"></script>
       <script src="js/store.js"></script>
       <script src="js/analytics.js"></script>
