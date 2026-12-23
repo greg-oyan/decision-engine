@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "Please cite this work with its repository URL and the version or commit used."
+title: "Decision Friction Engine"
+authors:
+  - family-names: "Oyan"
+    given-names: "Greg"
+    website: "https://greg-oyan.github.io/"
+repository-code: "https://github.com/greg-oyan/decision-engine"
