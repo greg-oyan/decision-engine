@@ -1079,8 +1079,7 @@ function initApp() {
   // Set up default rows
   clearForm();
 
-  // Default to new-entry tab
-  switchTab('new-entry');
+  switchTab(initRooms() ? 'live-room' : 'new-entry');
 }
 
 document.addEventListener('DOMContentLoaded', initApp);

@@ -33,6 +33,7 @@
         <button class="tab-btn" data-tab="entries">My Decisions</button>
         <button class="tab-btn" data-tab="analytics">Analytics</button>
         <button class="tab-btn" data-tab="practice">Practice</button>
+        <button class="tab-btn" data-tab="live-room">Live Room</button>
       </nav>
 
       <main>
@@ -425,6 +426,101 @@
           </div>
         </div>
       </div>
+      <div id="view-live-room" class="view hidden">
+        <section class="card" id="roomSetup" aria-labelledby="roomTitle">
+          <h2 id="roomTitle" class="section-title">Live Room</h2>
+          <p>Compare how sure we felt with how often we were right. Phones join without accounts; only group results are shown.</p>
+          <p class="helper">Live rooms are off by default. Self-host with <code>npm run room-server</code>, then enter its address below.</p>
+          <div class="form-group">
+            <label for="roomServer">Room server URL</label>
+            <input id="roomServer" type="text" inputmode="url" placeholder="ws://127.0.0.1:8787" spellcheck="false" maxlength="256">
+          </div>
+          <div class="room-columns">
+            <form id="roomOpen">
+              <h3>Host a room</h3>
+              <div class="form-group">
+                <label for="roomPack">Question pack</label>
+                <select id="roomPack"></select>
+                <p id="roomPreviewStatus" class="helper" role="status"></p>
+              </div>
+              <button class="btn btn-primary" type="submit">Open Room</button>
+            </form>
+            <form id="roomJoin">
+              <h3>Join a room</h3>
+              <div class="form-group">
+                <label for="roomCodeInput">Room code</label>
+                <input id="roomCodeInput" type="text" autocomplete="off" maxlength="8" required>
+              </div>
+              <button class="btn btn-secondary" type="submit">Join Room</button>
+            </form>
+          </div>
+        </section>
+        <p id="roomStatus" class="helper" role="status"></p>
+        <p id="roomError" class="storage-error hidden" role="alert"></p>
+        <section class="card hidden" id="roomHost" aria-labelledby="roomHostTitle">
+          <h2 id="roomHostTitle" class="section-title">Host controls</h2>
+          <div class="room-columns">
+            <div>
+              <p>Room code: <strong id="roomCodeDisplay"></strong></p>
+              <p>Scan the code on a phone or share the join link.</p>
+              <div class="form-group">
+                <label for="roomJoinLink">Join link</label>
+                <input type="text" readonly id="roomJoinLink">
+              </div>
+              <div class="room-actions">
+                <button class="btn btn-secondary" type="button" id="roomCopy">Copy join link</button>
+                <a class="btn btn-secondary" id="roomScreenLink" target="_blank" rel="noopener">Open Big Screen</a>
+              </div>
+            </div>
+            <div id="roomQr" class="room-qr" role="img" aria-label="QR code for the join link"></div>
+          </div>
+          <div class="room-actions" id="roomControls">
+            <button class="btn btn-primary" type="button" data-room-action="reveal">Reveal</button>
+            <button class="btn btn-secondary" type="button" data-room-action="next">Next</button>
+            <button class="btn btn-secondary" type="button" data-room-action="pause">Pause</button>
+            <button class="btn btn-secondary" type="button" data-room-action="hide">Hide</button>
+            <button class="btn btn-secondary" type="button" data-room-action="reset">Reset</button>
+          </div>
+        </section>
+        <section class="card hidden" id="roomRound" aria-labelledby="roomRoundTitle">
+          <h2 id="roomRoundTitle" class="section-title">Big Screen</h2>
+          <p id="roomProgress" class="helper"></p>
+          <h3 id="roomQuestion"></h3>
+          <p id="roomWaiting" role="status"></p>
+          <form id="roomAnswer" class="hidden">
+            <fieldset class="form-group">
+              <legend>Answer</legend>
+              <div class="room-actions">
+                <label><input type="radio" name="roomAnswer" value="yes" required> Yes</label>
+                <label><input type="radio" name="roomAnswer" value="no" required> No</label>
+              </div>
+            </fieldset>
+            <div class="form-group">
+              <label for="roomConfidence">Confidence in your answer</label>
+              <div class="slider-group">
+                <input type="range" id="roomConfidence" min="50" max="100" value="50" class="slider">
+                <output id="roomConfidenceValue" for="roomConfidence" class="slider-value">50%</output>
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Submit answer</button>
+          </form>
+          <p id="roomSource" class="hidden notice"></p>
+          <div id="roomGroup" class="hidden">
+            <p>We all do this — overconfidence is a shared human habit, not a personal flaw.</p>
+            <dl class="room-metrics">
+              <div><dt>Participants joined</dt><dd id="roomParticipants">0</dd></div>
+              <div><dt>Responses this round</dt><dd id="roomResponses">0</dd></div>
+              <div><dt>Room average confidence</dt><dd id="roomAverage">—</dd></div>
+              <div><dt>How often the room was right</dt><dd id="roomAccuracy">—</dd></div>
+            </dl>
+            <p id="roomCalibration"></p>
+            <ul id="roomBins" class="room-bins hidden"></ul>
+            <p id="roomOverall"></p>
+            <button type="button" id="roomExport" class="btn btn-secondary">Export group results</button>
+          </div>
+        </section>
+        <button type="button" id="roomLeave" class="btn btn-secondary hidden">Leave room</button>
+      </div>
       </main>
 
       <!-- Scripts -->
@@ -433,6 +529,10 @@
       <script src="js/analytics.js"></script>
       <script src="js/charts.js"></script>
       <script src="js/practice.js"></script>
+      <script src="js/question-packs.js"></script>
+      <script src="js/room-client.js"></script>
+      <script src="js/qr.js"></script>
+      <script src="js/rooms.js"></script>
       <script src="js/ui.js"></script>
 
     </div>

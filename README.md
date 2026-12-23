@@ -56,3 +56,7 @@ GitHub Actions runs these checks on pull requests and pushes to `master`. The bu
 - The chart library loads from a CDN. If it cannot load, the app still works when the page is available, and the calibration table remains available.
 - Calibration is based on your resolved binary forecasts. The table shows 95% Wilson intervals; the chart appears after five such resolutions. Small samples are inconclusive. Practice forecasts are separate from your decision journal.
 - Sync and email reminders are off. See [optional deployment design and costs](docs/SYNC_AND_REMINDERS.md).
+
+## Optional live rooms
+
+Host an anonymous calibration exercise for a group: participants join on phones by QR code, and the big screen compares room confidence with actual accuracy. Rooms are off by default and do not need an account or a paid service. See [local setup, deployment options and limits](docs/LIVE_ROOMS.md) and the [reusable room-client API](docs/ROOM_CLIENT_API.md). Run `npm run test:load` to measure a 300-phone room.

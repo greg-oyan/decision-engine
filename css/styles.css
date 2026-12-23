@@ -166,7 +166,7 @@ header h1 {
 @media (max-width: 720px) {
   .form-row { grid-template-columns: 1fr; }
   .app-container { padding: var(--space-lg); }
-  .tab-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 4px; }
+  .tab-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; gap: 4px; }
   .tab-btn { padding: 8px 2px; }
 }
 
@@ -302,6 +302,32 @@ select:focus {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-sm);
+}
+
+.room-columns, .room-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.room-columns h3 { margin-top: var(--space-sm); }
+.room-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
+#roomControls { margin-top: var(--space-lg); }
+#roomScreenLink { display: inline-block; text-align: center; }
+#roomAnswer fieldset { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+#roomAnswer legend { font-weight: 700; }
+#roomAnswer label:has(input[type="radio"]) { padding: 8px 14px; }
+.room-qr { justify-self: center; align-self: center; width: min(100%, 184px); }
+.room-qr svg { display: block; width: 100%; height: auto; }
+.room-metrics > div { padding: var(--space-md); border-radius: var(--radius-md); background: var(--bg-primary); }
+.room-metrics dt { color: var(--text-secondary); }
+.room-metrics dd { margin: 4px 0 0; font-weight: 750; font-size: clamp(1.35rem, 4vw, 2.4rem); }
+.room-bins { padding-left: var(--space-lg); }
+
+@media (max-width: 580px) {
+  .room-columns { grid-template-columns: 1fr; }
+  .room-metrics { gap: var(--space-sm); }
+  .room-metrics > div { padding: var(--space-sm); }
 }
 
 /* Filters bar */

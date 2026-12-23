@@ -42,6 +42,8 @@ var practiceQuestions = [
   }
 ];
 
+if (typeof module === 'object' && module.exports) module.exports = practiceQuestions;
+
 function readPracticeResults() {
   var raw = localStorage.getItem(CONSTANTS.practiceKey);
   var results = raw === null ? [] : JSON.parse(raw);
