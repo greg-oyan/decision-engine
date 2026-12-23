@@ -70,14 +70,17 @@ function initTeams() {
       if (decision.resolution) return listItem(assumption.text + ' — ' + statuses[assumption.status]);
       const li = document.createElement('li');
       const form = document.createElement('form');
+      form.dataset.assumptionId = assumption.id;
       const row = document.createElement('div');
       row.className = 'teams-assumption-row';
       const text = document.createElement('input');
       text.type = 'text';
+      text.name = 'text';
       text.value = assumption.text;
       text.required = true;
       text.maxLength = 300;
       const status = document.createElement('select');
+      status.name = 'status';
       for (const [value, label] of Object.entries(statuses)) status.add(new Option(label, value));
       status.value = assumption.status;
       function field(label, control) {
@@ -108,10 +111,10 @@ function initTeams() {
       li.append(form);
       form.addEventListener('submit', event => {
         event.preventDefault();
-        if (run(data => teams.updateAssumption(data, decision.id, assumption.id, { text: text.value, status: status.value }),
+        if (run(data => teams.updateAssumption(data, decision.id, assumption.id, readForm(form)),
           'Shared assumption updated.')) {
-          render();
-          byId(status.id).focus();
+          text.value = text.value.trim();
+          status.focus();
         }
       });
       removeButton.addEventListener('click', () => {
@@ -238,7 +241,12 @@ function initTeams() {
   });
   resolveForm.addEventListener('submit', event => {
     event.preventDefault();
-    if (run(data => teams.resolveDecision(data, selectedId, readForm(resolveForm)), 'Resolution review saved.')) {
+    if (run(data => {
+      for (const form of byId('teamsAssumptions').querySelectorAll('form[data-assumption-id]')) {
+        teams.updateAssumption(data, selectedId, form.dataset.assumptionId, readForm(form));
+      }
+      teams.resolveDecision(data, selectedId, readForm(resolveForm));
+    }, 'Resolution review saved.')) {
       resolveForm.reset();
       render();
       byId('teamsReviewTitle').focus();

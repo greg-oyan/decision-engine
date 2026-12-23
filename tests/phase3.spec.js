@@ -113,6 +113,52 @@ test('seals forecasts until all three teammates submit and exports a resolved, a
   }
 });
 
+test('preserves sibling assumption drafts and saves their current assessments with the review', async ({ page }) => {
+  await openTeams(page);
+  await createTeam(page);
+  await forecast(page, 'Alex', 78);
+  await forecast(page, 'Sam', 12);
+  await forecast(page, 'Jordan', 60);
+  const second = 'Sample assumption: documentation ships on time.';
+  for (const text of [assumption, second]) {
+    await page.getByLabel('New shared assumption').fill(text);
+    await page.getByRole('button', { name: 'Add assumption' }).click();
+  }
+  const firstStatus = page.getByLabel('Assumption 1 status');
+  const secondStatus = page.getByLabel('Assumption 2 status');
+  const secondText = page.getByLabel('Assumption 2 text');
+  await secondStatus.selectOption('held');
+  await page.getByRole('button', { name: 'Save assumption 2' }).click();
+
+  const revisedSecond = 'Sample assumption: documentation is available before release.';
+  await secondText.fill(revisedSecond);
+  await secondStatus.selectOption('broke');
+  await firstStatus.selectOption('held');
+  await page.getByRole('button', { name: 'Save assumption 1' }).click();
+  await expect(secondText).toHaveValue(revisedSecond);
+  await expect(secondStatus).toHaveValue('broke');
+  expect((await exportTeam(page)).decisions[0].assumptions).toMatchObject([
+    { text: assumption, status: 'held' }, { text: second, status: 'held' },
+  ]);
+
+  await page.getByLabel('Actual outcome').selectOption('yes');
+  await page.getByLabel('Shared resolution review note').fill(review);
+  const saveReview = page.getByRole('button', { name: 'Save resolution review' });
+  await secondStatus.selectOption('open');
+  await saveReview.click();
+  await expect(page.getByRole('alert')).toContainText('Mark each shared assumption Held or Broke');
+  expect((await exportTeam(page)).decisions[0]).toMatchObject({
+    status: 'open', assumptions: [{ status: 'held' }, { text: second, status: 'held' }],
+  });
+
+  await secondStatus.selectOption('broke');
+  await saveReview.click();
+  await expect(page.getByText(revisedSecond + ' — Broke')).toBeVisible();
+  expect((await exportTeam(page)).decisions[0]).toMatchObject({
+    status: 'resolved', assumptions: [{ status: 'held' }, { text: revisedSecond, status: 'broke' }],
+  });
+});
+
 test('exports an empty team summary and rejects a duplicate roster', async ({ page }) => {
   await openTeams(page);
   await expect(page.getByText(/No team decisions yet/)).toBeVisible();
