@@ -6,16 +6,16 @@
   <title>Decision Friction Engine</title>
   <meta name="description" content="Force System 2 thinking. Track your forecast calibration over time.">
   <link rel="stylesheet" href="css/styles.css">
-<link rel="canonical" href="https://github.com/greg-oyan/decision-engine">
+<link rel="canonical" href="https://greg-oyan.github.io/decision-engine/">
 <meta name="author" content="Greg Oyan">
 <meta property="og:title" content="Decision Friction Engine">
 <meta property="og:description" content="Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.">
-<meta property="og:url" content="https://github.com/greg-oyan/decision-engine">
+<meta property="og:url" content="https://greg-oyan.github.io/decision-engine/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Decision Friction Engine">
 <meta name="twitter:description" content="Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Decision Friction Engine","description":"Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.","about":"https://github.com/greg-oyan/decision-engine","creator":{"@type":"Person","@id":"https://greg-oyan.github.io/#person","name":"Greg Oyan","url":"https://greg-oyan.github.io/"},"url":"https://github.com/greg-oyan/decision-engine"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Decision Friction Engine","description":"Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.","about":"https://github.com/greg-oyan/decision-engine","creator":{"@type":"Person","@id":"https://greg-oyan.github.io/#person","name":"Greg Oyan","url":"https://greg-oyan.github.io/"},"url":"https://greg-oyan.github.io/decision-engine/"}</script>
 </head>
 
 <body>
@@ -32,6 +32,7 @@
         <button class="tab-btn active" data-tab="new-entry">+ New Entry</button>
         <button class="tab-btn" data-tab="entries">My Decisions</button>
         <button class="tab-btn" data-tab="analytics">Analytics</button>
+        <button class="tab-btn" data-tab="practice">Practice</button>
       </nav>
 
       <main>
@@ -40,6 +41,33 @@
       <!-- ========== VIEW: NEW ENTRY ========== -->
       <div id="view-new-entry" class="view">
         <div class="card">
+          <h2 class="section-title">Quick Entry</h2>
+          <form id="quickEntryForm">
+            <div class="form-group">
+              <label for="quickClaim">What will happen</label>
+              <input id="quickClaim" type="text" required maxlength="500" placeholder="A specific outcome you can verify">
+              <span class="field-error" id="quickClaim-error"></span>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="quickProbability">How sure</label>
+                <div class="slider-group">
+                  <input id="quickProbability" type="range" min="0" max="100" value="50" class="slider">
+                  <output id="quickProbabilityValue" for="quickProbability" class="slider-value">50%</output>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="quickResolveBy">By when</label>
+                <input id="quickResolveBy" type="date" required>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" id="goDeeper" class="btn btn-secondary" aria-expanded="false" aria-controls="fullEntryForm">Go deeper</button>
+              <button type="submit" class="btn btn-primary">Save Quick Entry</button>
+            </div>
+          </form>
+        </div>
+        <div id="fullEntryForm" class="card hidden">
 
           <!-- Section 1: The Claim -->
           <div class="form-section">
@@ -197,7 +225,21 @@
 
           <!-- List container -->
           <div id="entryListContainer">
-            <button type="button" id="exportData" class="btn btn-secondary export-data">Export data</button>
+            <div class="data-actions">
+              <button type="button" id="exportData" class="btn btn-secondary">Export data</button>
+              <button type="button" id="importData" class="btn btn-secondary">Import JSON</button>
+              <input type="file" id="importFile" accept=".json,application/json" hidden>
+            </div>
+            <p id="dataStatus" role="status"></p>
+            <section id="dataRecovery" class="card hidden" aria-labelledby="recoveryHeading">
+              <h3 id="recoveryHeading" class="card-title">Recover your journal</h3>
+              <p>The app did not overwrite your unreadable data. Download a copy before you restore or reset.</p>
+              <div class="data-actions">
+                <button type="button" id="restoreBackup" class="btn btn-secondary">Restore from automatic backup</button>
+                <button type="button" id="downloadCorrupted" class="btn btn-secondary">Download raw corrupted data</button>
+                <button type="button" id="resetStore" class="btn btn-secondary">Reset store</button>
+              </div>
+            </section>
             <div class="filters-bar">
               <div>
               <label for="searchInput">Search decisions</label>
@@ -244,10 +286,32 @@
               </div>
             </div>
 
+            <div id="forecastFormContainer" class="card hidden">
+              <h3 class="card-title">Update forecast</h3>
+              <form id="forecastForm">
+                <div class="form-group">
+                  <label for="updatedProbability">New probability (%)</label>
+                  <input type="number" id="updatedProbability" min="0" max="100" step="1" required>
+                </div>
+                <div class="form-group">
+                  <label for="forecastNote">Rationale (optional)</label>
+                  <textarea id="forecastNote" rows="2" maxlength="500"></textarea>
+                </div>
+                <div class="form-actions">
+                  <button type="button" id="cancelForecast" class="btn btn-secondary">Cancel</button>
+                  <button type="submit" class="btn btn-primary">Save forecast</button>
+                </div>
+              </form>
+            </div>
             <div id="resolveFormContainer" class="hidden">
               <!-- Resolve form injected by JS -->
             </div>
           </div>
+          <details class="sync-options">
+            <summary>Sync &amp; Reminders (Optional)</summary>
+            <p>The journal stays in this browser by default. No account, sync, reminder emails, or paid service is enabled.</p>
+            <label><input type="checkbox" disabled> Enable sync and email reminders (unavailable)</label>
+          </details>
         </div>
 
       </div>
@@ -258,6 +322,10 @@
         <div class="card">
           <h2 class="section-title">Analytics</h2>
 
+          <div id="earlyCalibration" class="notice hidden">
+            <strong>Too early to tell</strong>
+            <p id="earlyCalibrationText"></p>
+          </div>
           <div class="stats-row">
             <div class="stat-card">
               <span class="stat-number" id="statTotal">0</span>
@@ -273,6 +341,7 @@
                 Avg Brier
                 <button type="button" class="tooltip-trigger" data-glossary="brierScore" aria-label="About the Brier score">?</button>
               </span>
+              <span class="stat-label" id="statBrierUncertainty"></span>
             </div>
             <div class="stat-card">
               <span class="stat-number" id="statBinaryCount">0</span>
@@ -297,7 +366,7 @@
             Calibration by Bin
             <button type="button" class="tooltip-trigger" data-glossary="overconfidenceGap" aria-label="About the overconfidence gap">?</button>
           </h3>
-          <div class="table-responsive">
+          <div class="table-responsive" tabindex="0" role="region" aria-label="Calibration by Bin table">
             <table class="cal-table">
               <thead>
                 <tr>
@@ -306,6 +375,7 @@
                   <th>Avg forecast</th>
                   <th>Hit rate</th>
                   <th>Gap</th>
+                  <th>95% CI</th>
                 </tr>
               </thead>
               <tbody id="calibrationTableBody">
@@ -320,6 +390,41 @@
         </div>
 
       </div>
+      <div id="view-practice" class="view hidden">
+        <div class="card">
+          <h2 class="section-title">Practice</h2>
+          <p>Forecast historical yes/no outcomes before revealing the answer. Practice is stored separately from your decisions.</p>
+          <p id="practiceProgress" class="helper"></p>
+          <form id="practiceForm">
+            <h3 id="practiceQuestion" class="card-title" tabindex="-1"></h3>
+            <div class="form-group">
+              <label for="practiceProbability">Probability the answer is yes</label>
+              <div class="slider-group">
+                <input type="range" id="practiceProbability" min="0" max="100" value="50" class="slider">
+                <output id="practiceProbabilityValue" for="practiceProbability" class="slider-value">50%</output>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit practice forecast</button>
+          </form>
+          <div id="practiceFeedback" class="notice hidden" tabindex="-1"></div>
+          <p id="practiceStatus" role="status" tabindex="-1"></p>
+          <button type="button" id="practiceNext" class="btn btn-secondary hidden">Next question</button>
+        </div>
+        <div class="card">
+          <h3>Practice Calibration</h3>
+          <p id="practiceAverage"></p>
+          <div class="table-responsive" tabindex="0" role="region" aria-label="Practice calibration table">
+            <table class="cal-table">
+              <thead><tr><th>Bin</th><th>Count</th><th>Avg forecast</th><th>Hit rate</th><th>95% CI</th></tr></thead>
+              <tbody id="practiceBins"></tbody>
+            </table>
+          </div>
+          <div class="data-actions">
+            <button type="button" id="exportPractice" class="btn btn-secondary">Export practice</button>
+            <button type="button" id="resetPractice" class="btn btn-secondary">Reset practice</button>
+          </div>
+        </div>
+      </div>
       </main>
 
       <!-- Scripts -->
@@ -327,6 +432,7 @@
       <script src="js/store.js"></script>
       <script src="js/analytics.js"></script>
       <script src="js/charts.js"></script>
+      <script src="js/practice.js"></script>
       <script src="js/ui.js"></script>
 
     </div>

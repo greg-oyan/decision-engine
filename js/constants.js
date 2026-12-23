@@ -4,8 +4,10 @@
  */
 
 const CONSTANTS = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   storageKey: 'dfEngine',
+  backupKey: 'dfEngine_backup',
+  practiceKey: 'dfEnginePractice',
 
   categories: [
     { value: 'work', label: 'Work' },

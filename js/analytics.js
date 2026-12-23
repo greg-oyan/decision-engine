@@ -15,6 +15,23 @@ function computeBrierScore(forecastProbability, outcome) {
   return Math.pow(forecast - actual, 2);
 }
 
+function wilsonInterval(hits, count) {
+  if (count === 0) return null;
+  var z = 1.959963984540054;
+  var proportion = hits / count;
+  var scale = 1 + z * z / count;
+  var center = (proportion + z * z / (2 * count)) / scale;
+  var margin = z * Math.sqrt((proportion * (1 - proportion) + z * z / (4 * count)) / count) / scale;
+  return { low: Math.max(0, center - margin) * 100, high: Math.min(1, center + margin) * 100 };
+}
+
+function brierStandardError(scores) {
+  if (scores.length < 2) return null;
+  var average = scores.reduce(function(total, score) { return total + score; }, 0) / scores.length;
+  var squaredDeviations = scores.reduce(function(total, score) { return total + Math.pow(score - average, 2); }, 0);
+  return Math.sqrt(squaredDeviations / ((scores.length - 1) * scores.length));
+}
+
 /**
  * Filter to only resolved entries with binary outcomes (occurred / did_not_occur)
  */
@@ -51,7 +68,8 @@ function getSummaryStats(entries) {
     resolved: resolved,
     archived: archived,
     binaryResolved: binaryResolved.length,
-    avgBrier: avgBrier
+    avgBrier: avgBrier,
+    brierSE: brierStandardError(binaryResolved.map(function(entry) { return entry.resolution.brierScore; }))
   };
 }
 
@@ -72,10 +90,11 @@ function getCalibrationBins(entries) {
     var avgForecast = null;
     var hitRate = null;
     var gap = null;
+    var hits = 0;
 
     if (count > 0) {
       avgForecast = inBin.reduce(function(sum, e) { return sum + e.forecastProbability; }, 0) / count;
-      var hits = inBin.filter(function(e) { return e.resolution.outcome === 'occurred'; }).length;
+      hits = inBin.filter(function(e) { return e.resolution.outcome === 'occurred'; }).length;
       hitRate = (hits / count) * 100;
       gap = avgForecast - hitRate;
     }
@@ -87,7 +106,8 @@ function getCalibrationBins(entries) {
       count: count,
       avgForecast: avgForecast,
       hitRate: hitRate,
-      gap: gap
+      gap: gap,
+      interval: wilsonInterval(hits, count)
     };
   });
 }

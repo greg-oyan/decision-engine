@@ -41,6 +41,8 @@ function switchTab(tabName) {
     hideDetail();
   } else if (tabName === 'analytics') {
     renderAnalytics();
+  } else if (tabName === 'practice') {
+    renderPractice();
   }
 }
 
@@ -83,9 +85,59 @@ function initForm() {
   var yyyy = today.getFullYear();
   var mm = String(today.getMonth() + 1).padStart(2, '0');
   var dd = String(today.getDate()).padStart(2, '0');
-  document.getElementById('resolveBy').setAttribute('min', yyyy + '-' + mm + '-' + dd);
+  var minDate = yyyy + '-' + mm + '-' + dd;
+  document.getElementById('resolveBy').min = minDate;
+  document.getElementById('quickResolveBy').min = minDate;
 
   document.getElementById('saveEntry').addEventListener('click', handleSaveEntry);
+  document.getElementById('quickEntryForm').addEventListener('submit', handleQuickSave);
+  document.getElementById('quickProbability').addEventListener('input', function(event) {
+    document.getElementById('quickProbabilityValue').value = event.target.value + '%';
+  });
+  document.getElementById('quickClaim').addEventListener('input', function() {
+    clearValidationErrors();
+  });
+  document.getElementById('goDeeper').addEventListener('click', function(event) {
+    setFullFormOpen(event.currentTarget.getAttribute('aria-expanded') !== 'true');
+  });
+}
+
+function setFullFormOpen(open) {
+  var toggle = document.getElementById('goDeeper');
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.textContent = open ? 'Close full form' : 'Go deeper';
+  document.getElementById('fullEntryForm').classList.toggle('hidden', !open);
+  if (open) document.getElementById('entryTitle').focus();
+}
+
+function handleQuickSave(event) {
+  event.preventDefault();
+  var claimInput = document.getElementById('quickClaim');
+  var claim = claimInput.value.trim();
+  if (!claim) {
+    showFieldError('quickClaim', 'Describe the outcome you expect.');
+    claimInput.focus();
+    return;
+  }
+
+  var entry = {
+    entryMode: 'quick',
+    title: truncate(claim, 80),
+    claim: claim,
+    category: 'other',
+    resolveBy: document.getElementById('quickResolveBy').value,
+    forecastProbability: Number(document.getElementById('quickProbability').value),
+    forecastConfidence: null,
+    assumptions: [],
+    counterfactuals: [],
+    baseRate: { estimate: null, reasoning: '' },
+    incentives: { stakeholders: '', whoBenefitsIfWrong: '' },
+    evidenceToChangeMind: ''
+  };
+  if (!withStorage(function() { return saveEntry(entry); })) return;
+  event.currentTarget.reset();
+  document.getElementById('quickProbabilityValue').value = '50%';
+  showSavedDecision();
 }
 
 function addDynamicRow(containerId, placeholder) {
@@ -267,6 +319,11 @@ function handleSaveEntry() {
 
   if (!withStorage(function() { return saveEntry(entry); })) return;
   clearForm();
+  setFullFormOpen(false);
+  showSavedDecision();
+}
+
+function showSavedDecision() {
   showToast('Decision saved.');
   switchTab('entries');
   document.querySelector('.tab-btn[data-tab="entries"]').focus();
@@ -410,6 +467,7 @@ function hideDetail() {
   document.getElementById('entryDetail').classList.add('hidden');
   document.getElementById('entryListContainer').classList.remove('hidden');
   document.getElementById('resolveFormContainer').classList.add('hidden');
+  document.getElementById('forecastFormContainer').classList.add('hidden');
   currentDetailId = null;
 
   renderEntryList();
@@ -447,9 +505,98 @@ function renderDetail(entry) {
       '<div class="detail-meta-item"><span class="detail-meta-label">Category</span><span>' + categoryLabel + '</span></div>' +
       '<div class="detail-meta-item"><span class="detail-meta-label">Resolve by</span><span>' + formatDate(entry.resolveBy) + '</span></div>' +
       '<div class="detail-meta-item"><span class="detail-meta-label">Forecast</span><span>' + entry.forecastProbability + '% \u2014 ' + getProbabilityLabel(entry.forecastProbability) + '</span></div>' +
-      '<div class="detail-meta-item"><span class="detail-meta-label">Confidence</span><span>' + entry.forecastConfidence + '% \u2014 ' + getConfidenceLabel(entry.forecastConfidence) + '</span></div>' +
+      (entry.forecastConfidence === null ? '' :
+        '<div class="detail-meta-item"><span class="detail-meta-label">Confidence</span><span>' + entry.forecastConfidence + '% \u2014 ' + getConfidenceLabel(entry.forecastConfidence) + '</span></div>') +
     '</div>';
 
+  html += '<section class="detail-section" aria-labelledby="forecastHistoryHeading">' +
+    '<h4 id="forecastHistoryHeading">Forecast history</h4><ol class="forecast-history">';
+  entry.forecastHistory.slice().reverse().forEach(function(item) {
+    html += '<li><strong>' + item.probability + '%</strong> · ' + formatDateTime(item.timestamp) +
+      (item.note ? '<p>' + escapeHtml(item.note) + '</p>' : '') + '</li>';
+  });
+  html += '</ol></section>';
+
+  if (entry.entryMode === 'full') html += renderFullDecision(entry);
+
+  // Resolution
+  if (entry.status === 'resolved' && entry.resolution) {
+    var rOutcome = CONSTANTS.outcomes.find(function(o) { return o.value === entry.resolution.outcome; });
+    html += '<div class="detail-section detail-resolution"><h4>Resolution</h4>';
+    html += '<p><strong>Outcome:</strong> ' + (rOutcome ? rOutcome.label : '') + '</p>';
+    if (entry.resolution.brierScore !== null) {
+      html += '<p><strong>Brier score:</strong> ' + entry.resolution.brierScore.toFixed(4) + '</p>';
+    }
+    if (entry.resolution.notes) {
+      html += '<p><strong>Notes:</strong> ' + escapeHtml(entry.resolution.notes) + '</p>';
+    }
+    html += '<p class="detail-timestamp">Resolved ' + formatDateTime(entry.resolution.resolvedAt) + '</p>';
+    html += '</div>';
+  }
+
+  // Timestamps
+  html += '<div class="detail-timestamps">';
+  html += '<span>Created ' + formatDateTime(entry.createdAt) + '</span>';
+  if (entry.updatedAt !== entry.createdAt) {
+    html += ' \u00b7 <span>Updated ' + formatDateTime(entry.updatedAt) + '</span>';
+  }
+  html += '</div>';
+
+  container.innerHTML = html;
+
+  // Action buttons
+  var actionsContainer = document.getElementById('entryDetailActions');
+  var actionsHtml = '';
+
+  if (entry.status === 'open' && !entry.archived) {
+    actionsHtml += '<button id="btnResolve" class="btn btn-primary">Resolve</button>' +
+      '<button id="btnUpdateForecast" class="btn btn-secondary" aria-controls="forecastFormContainer" aria-expanded="false">Update forecast</button>';
+  }
+
+  if (entry.archived) {
+    actionsHtml += '<button id="btnUnarchive" class="btn btn-secondary">Unarchive</button>';
+  } else {
+    actionsHtml += '<button id="btnArchive" class="btn btn-secondary">Archive</button>';
+  }
+
+  actionsContainer.innerHTML = actionsHtml;
+
+  // Wire buttons
+  var btnResolve = document.getElementById('btnResolve');
+  if (btnResolve) {
+    btnResolve.addEventListener('click', function() {
+      closeForecastForm();
+      showResolveForm(entry);
+    });
+    document.getElementById('btnUpdateForecast').addEventListener('click', function() { showForecastForm(entry); });
+  }
+
+  var btnArchive = document.getElementById('btnArchive');
+  if (btnArchive) {
+    btnArchive.addEventListener('click', function() {
+      if (confirm('Archive this decision? It will be hidden from the default list.')) {
+        if (!withStorage(function() { return archiveEntry(entry.id); })) return;
+        showToast('Decision archived.');
+        hideDetail();
+        document.getElementById('statusFilter').focus();
+      }
+    });
+  }
+
+  var btnUnarchive = document.getElementById('btnUnarchive');
+  if (btnUnarchive) {
+    btnUnarchive.addEventListener('click', function() {
+      var restored = withStorage(function() { return unarchiveEntry(entry.id); });
+      if (!restored) return;
+      showToast('Decision unarchived.');
+      renderDetail(restored);
+      document.querySelector('#entryDetailContent h3').focus();
+    });
+  }
+}
+
+function renderFullDecision(entry) {
+  var html = '';
   // Base rate
   if (entry.baseRate && (entry.baseRate.estimate !== null || entry.baseRate.reasoning)) {
     html += '<div class="detail-section"><h4>Base Rate</h4>';
@@ -488,75 +635,43 @@ function renderDetail(entry) {
   html += '<p>' + escapeHtml(entry.evidenceToChangeMind) + '</p>';
   html += '</div>';
 
-  // Resolution
-  if (entry.status === 'resolved' && entry.resolution) {
-    var rOutcome = CONSTANTS.outcomes.find(function(o) { return o.value === entry.resolution.outcome; });
-    html += '<div class="detail-section detail-resolution"><h4>Resolution</h4>';
-    html += '<p><strong>Outcome:</strong> ' + (rOutcome ? rOutcome.label : '') + '</p>';
-    if (entry.resolution.brierScore !== null) {
-      html += '<p><strong>Brier score:</strong> ' + entry.resolution.brierScore.toFixed(4) + '</p>';
-    }
-    if (entry.resolution.notes) {
-      html += '<p><strong>Notes:</strong> ' + escapeHtml(entry.resolution.notes) + '</p>';
-    }
-    html += '<p class="detail-timestamp">Resolved ' + formatDateTime(entry.resolution.resolvedAt) + '</p>';
-    html += '</div>';
+  return html;
+}
+
+function closeForecastForm() {
+  document.getElementById('forecastFormContainer').classList.add('hidden');
+  var toggle = document.getElementById('btnUpdateForecast');
+  if (toggle) toggle.setAttribute('aria-expanded', 'false');
+}
+
+function showForecastForm(entry) {
+  document.getElementById('resolveFormContainer').classList.add('hidden');
+  var container = document.getElementById('forecastFormContainer');
+  var toggle = document.getElementById('btnUpdateForecast');
+  if (!container.classList.contains('hidden')) {
+    closeForecastForm();
+    return;
   }
-
-  // Timestamps
-  html += '<div class="detail-timestamps">';
-  html += '<span>Created ' + formatDateTime(entry.createdAt) + '</span>';
-  if (entry.updatedAt !== entry.createdAt) {
-    html += ' \u00b7 <span>Updated ' + formatDateTime(entry.updatedAt) + '</span>';
-  }
-  html += '</div>';
-
-  container.innerHTML = html;
-
-  // Action buttons
-  var actionsContainer = document.getElementById('entryDetailActions');
-  var actionsHtml = '';
-
-  if (entry.status === 'open' && !entry.archived) {
-    actionsHtml += '<button id="btnResolve" class="btn btn-primary">Resolve</button>';
-  }
-
-  if (entry.archived) {
-    actionsHtml += '<button id="btnUnarchive" class="btn btn-secondary">Unarchive</button>';
-  } else {
-    actionsHtml += '<button id="btnArchive" class="btn btn-secondary">Archive</button>';
-  }
-
-  actionsContainer.innerHTML = actionsHtml;
-
-  // Wire buttons
-  var btnResolve = document.getElementById('btnResolve');
-  if (btnResolve) {
-    btnResolve.addEventListener('click', function() { showResolveForm(entry); });
-  }
-
-  var btnArchive = document.getElementById('btnArchive');
-  if (btnArchive) {
-    btnArchive.addEventListener('click', function() {
-      if (confirm('Archive this decision? It will be hidden from the default list.')) {
-        if (!withStorage(function() { return archiveEntry(entry.id); })) return;
-        showToast('Decision archived.');
-        hideDetail();
-        document.getElementById('statusFilter').focus();
-      }
-    });
-  }
-
-  var btnUnarchive = document.getElementById('btnUnarchive');
-  if (btnUnarchive) {
-    btnUnarchive.addEventListener('click', function() {
-      var restored = withStorage(function() { return unarchiveEntry(entry.id); });
-      if (!restored) return;
-      showToast('Decision unarchived.');
-      renderDetail(restored);
-      document.querySelector('#entryDetailContent h3').focus();
-    });
-  }
+  container.classList.remove('hidden');
+  toggle.setAttribute('aria-expanded', 'true');
+  var form = document.getElementById('forecastForm');
+  form.reset();
+  var probability = document.getElementById('updatedProbability');
+  probability.value = entry.forecastProbability;
+  probability.focus();
+  document.getElementById('cancelForecast').onclick = function() {
+    closeForecastForm();
+    toggle.focus();
+  };
+  form.onsubmit = function(event) {
+    event.preventDefault();
+    var note = document.getElementById('forecastNote').value.trim();
+    var updated = withStorage(function() { return updateForecast(entry.id, Number(probability.value), note); });
+    if (!updated) return;
+    closeForecastForm();
+    renderDetail(updated);
+    document.querySelector('#entryDetailContent h3').focus();
+  };
 }
 
 // ============================================
@@ -668,6 +783,12 @@ function renderAnalytics() {
   document.getElementById('statResolved').textContent = stats.resolved;
   document.getElementById('statAvgBrier').textContent = stats.avgBrier !== null ? stats.avgBrier.toFixed(2) : '\u2014';
   document.getElementById('statBinaryCount').textContent = stats.binaryResolved;
+  document.getElementById('statBrierUncertainty').textContent = stats.brierSE === null
+    ? 'Too few to estimate uncertainty'
+    : '± ' + stats.brierSE.toFixed(3) + ' standard error';
+  document.getElementById('earlyCalibration').classList.toggle('hidden', stats.binaryResolved >= 10);
+  document.getElementById('earlyCalibrationText').textContent = 'Based on ' + stats.binaryResolved +
+    ' resolved binary forecasts. Small samples have wide uncertainty; resolve more forecasts before drawing conclusions.';
 
   // Calibration table
   var tableBody = document.getElementById('calibrationTableBody');
@@ -686,21 +807,21 @@ function renderAnalytics() {
         '<td>' + (bin.avgForecast !== null ? Math.round(bin.avgForecast) + '%' : '\u2014') + '</td>' +
         '<td>' + (bin.hitRate !== null ? Math.round(bin.hitRate) + '%' : '\u2014') + '</td>' +
         '<td class="' + gapClass + '">' + (bin.gap !== null ? (bin.gap > 0 ? '+' : '') + Math.round(bin.gap) + '%' : '\u2014') + '</td>' +
+        '<td>' + formatCalibrationInterval(bin.interval) + '</td>' +
       '</tr>';
   }
   tableBody.innerHTML = tableHtml;
 
   // Chart and notable: require >= 5 binary resolved
   var notableContainer = document.getElementById('notableDecisions');
+  document.getElementById('calibrationTableContainer').classList.toggle('hidden', stats.binaryResolved === 0);
 
   if (stats.binaryResolved < 5) {
     notableContainer.innerHTML =
-      '<p class="empty-state analytics-empty">Resolve at least 5 binary decisions (Occurred / Did Not Occur) to see calibration data. You have ' + stats.binaryResolved + '.</p>';
+      '<p class="empty-state analytics-empty">Resolve at least 5 binary decisions (Occurred / Did Not Occur) to see the calibration chart. You have ' + stats.binaryResolved + '.</p>';
     document.getElementById('calibrationChartContainer').classList.add('hidden');
-    document.getElementById('calibrationTableContainer').classList.add('hidden');
   } else {
     document.getElementById('calibrationChartContainer').classList.remove('hidden');
-    document.getElementById('calibrationTableContainer').classList.remove('hidden');
 
     var notableHtml = '';
 
@@ -802,26 +923,95 @@ function withStorage(action) {
   try {
     return action();
   } catch {
-    var error = document.getElementById('storageError');
-    error.textContent = 'Could not read or save decisions in this browser. If you can, export your data before troubleshooting.';
-    error.classList.remove('hidden');
+    showStorageError();
     return null;
   }
+}
+
+function showStorageError() {
+  var error = document.getElementById('storageError');
+  error.textContent = 'Could not read or save decisions in this browser. If you can, export your data before troubleshooting.';
+  error.classList.remove('hidden');
+  var raw;
+  try { raw = localStorage.getItem(CONSTANTS.storageKey); } catch { return; }
+  var backup = getBackup();
+  if (raw === null && !backup) return;
+  try {
+    if (raw !== null) {
+      parseStore(raw);
+      return;
+    }
+  } catch {
+    // An unreadable primary is left in place until the user chooses how to recover.
+  }
+  document.getElementById('dataRecovery').classList.remove('hidden');
+  document.getElementById('restoreBackup').classList.toggle('hidden', !backup);
+  document.getElementById('downloadCorrupted').classList.toggle('hidden', raw === null);
 }
 
 function exportData() {
   var raw = withStorage(function() {
     var stored = localStorage.getItem(CONSTANTS.storageKey);
-    return stored === null ? JSON.stringify(initStore()) : stored;
+    return stored === null ? JSON.stringify(requireStore()) : stored;
   });
   if (raw === null) return;
+  downloadStore(raw, 'decision-engine-data.json');
+}
 
+function downloadStore(raw, filename) {
   var link = document.createElement('a');
   var url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
   link.href = url;
-  link.download = 'decision-engine-data.json';
+  link.download = filename;
   link.click();
   setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+}
+
+function initDataControls() {
+  var picker = document.getElementById('importFile');
+  var status = document.getElementById('dataStatus');
+  document.getElementById('exportData').addEventListener('click', exportData);
+  document.getElementById('importData').addEventListener('click', function() { picker.click(); });
+  picker.addEventListener('change', async function() {
+    var file = picker.files[0];
+    if (!file) return;
+    picker.value = '';
+    var data;
+    try {
+      data = parseStore(await file.text());
+    } catch {
+      status.textContent = 'Could not import this file. Choose a valid Decision Friction Engine v1 or v2 JSON export.';
+      return;
+    }
+    var result = withStorage(function() { return importDecisions(data); });
+    if (!result) {
+      status.textContent = 'Could not import decisions. Check local storage or recover your journal first.';
+      return;
+    }
+    status.textContent = 'Import complete. Added: ' + result.added + '. Existing IDs skipped: ' + result.skipped + '.';
+    renderEntryList();
+  });
+  document.getElementById('downloadCorrupted').addEventListener('click', function() {
+    var raw = withStorage(function() { return localStorage.getItem(CONSTANTS.storageKey); });
+    if (raw !== null) downloadStore(raw, 'decision-engine-corrupted.json');
+  });
+  document.getElementById('restoreBackup').addEventListener('click', function() {
+    if (withStorage(restoreBackup)) finishRecovery('Journal restored from automatic backup.');
+    else status.textContent = 'The backup could not be restored.';
+  });
+  document.getElementById('resetStore').addEventListener('click', function() {
+    if (!confirm('Reset the journal? This replaces the current store and backup with an empty journal.')) return;
+    if (withStorage(resetStore)) finishRecovery('Journal reset.');
+    else status.textContent = 'The journal could not be reset.';
+  });
+
+  function finishRecovery(message) {
+    document.getElementById('storageError').classList.add('hidden');
+    document.getElementById('dataRecovery').classList.add('hidden');
+    status.textContent = message;
+    renderEntryList();
+    document.getElementById('importData').focus();
+  }
 }
 
 // ============================================
@@ -844,6 +1034,10 @@ function formatDate(dateStr) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function formatCalibrationInterval(interval) {
+  return interval ? Math.round(interval.low) + '–' + Math.round(interval.high) + '%' : '—';
+}
+
 function formatDateTime(isoString) {
   var d = new Date(isoString);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
@@ -855,8 +1049,9 @@ function formatDateTime(isoString) {
 // ============================================
 
 function initApp() {
-  withStorage(initStore);
+  if (!initStore()) showStorageError();
   initForm();
+  initPractice();
   initTooltips();
   loadCalibrationChart();
 
@@ -873,7 +1068,7 @@ function initApp() {
     if (card) card.querySelector('button').focus();
     else document.getElementById('searchInput').focus();
   });
-  document.getElementById('exportData').addEventListener('click', exportData);
+  initDataControls();
 
   // Search & filters
   var debouncedRender = debounce(renderEntryList, 200);

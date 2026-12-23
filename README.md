@@ -52,6 +52,7 @@ GitHub Actions runs these checks on pull requests and pushes to `master`. The bu
 
 ## Limits
 
-- Decisions stay in this browser and are tied to this site's address. Clearing site data or switching browsers, devices, or addresses can make them unavailable. Use **My Decisions → Export data** to keep a JSON copy. Exports contain your decision content; store them somewhere private. The app does not yet import them.
+- Decisions stay in this browser and are tied to this site's address. Clearing site data removes both the journal and its automatic browser backup. Use **My Decisions → Export data** to keep a JSON copy somewhere private. **Import JSON** merges entries without replacing existing decision IDs.
 - The chart library loads from a CDN. If it cannot load, the app still works when the page is available, and the calibration table remains available.
-- Calibration is based on your resolved binary forecasts. The chart and table appear after five such resolutions; that threshold does not make the results conclusive.
+- Calibration is based on your resolved binary forecasts. The table shows 95% Wilson intervals; the chart appears after five such resolutions. Small samples are inconclusive. Practice forecasts are separate from your decision journal.
+- Sync and email reminders are off. See [optional deployment design and costs](docs/SYNC_AND_REMINDERS.md).

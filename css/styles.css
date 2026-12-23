@@ -166,7 +166,8 @@ header h1 {
 @media (max-width: 720px) {
   .form-row { grid-template-columns: 1fr; }
   .app-container { padding: var(--space-lg); }
-  .tab-bar { width: 100%; justify-content: space-between; }
+  .tab-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 4px; }
+  .tab-btn { padding: 8px 2px; }
 }
 
 /* Labels + hints */
@@ -319,7 +320,27 @@ select:focus {
   width: 100%;
 }
 
-.export-data { margin-bottom: var(--space-md); }
+.data-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-md); }
+
+.sync-options { margin-top: var(--space-md); }
+
+.notice {
+  margin: var(--space-md) 0;
+  padding: var(--space-md);
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.notice > :last-child { margin-bottom: 0; }
+
+.forecast-history { padding-left: var(--space-lg); }
+.forecast-history li { margin-bottom: var(--space-sm); }
+.forecast-history p { margin: var(--space-xs) 0; overflow-wrap: anywhere; }
+
+.detail-meta-item { display: flex; flex-wrap: wrap; gap: 0 .4em; }
+.detail-meta-label { font-weight: 700; }
 
 .entry-card { cursor: pointer; }
 
@@ -414,6 +435,14 @@ select:focus {
 }
 
 .cal-table tr:last-child td { border-bottom: none; }
+
+#calibrationTableContainer th:last-child,
+#calibrationTableContainer td:last-child { white-space: nowrap; }
+
+@media (max-width: 520px) {
+  .cal-table th,
+  .cal-table td { padding-inline: 4px; font-size: 12px; }
+}
 
 /* Chart container */
 .chart-container {

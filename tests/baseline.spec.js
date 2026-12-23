@@ -1,26 +1,27 @@
 const { test, expect } = require('@playwright/test');
 const { AxeBuilder } = require('@axe-core/playwright');
 const { readFile } = require('node:fs/promises');
+const legacyFixture = require('./fixtures/store-v1.json');
 
 const chartCdn = 'https://cdn.jsdelivr.net/**';
 
 async function seedCalibration(page) {
-  await page.addInitScript(() => {
+  await page.addInitScript(legacyResolved => {
     localStorage.setItem('dfEngine', JSON.stringify({
       schemaVersion: 1,
       entries: Array.from({ length: 5 }, (_, i) => ({
+        ...legacyResolved,
         id: 'sample-' + i,
         title: 'Sample decision ' + (i + 1),
-        status: 'resolved',
-        forecastProbability: 51,
-        resolution: { outcome: 'occurred', brierScore: 0.2401 },
+        archived: false,
       })),
     }));
-  });
+  }, legacyFixture.entries[1]);
 }
 
 async function createDecision(page, title) {
   await page.getByRole('button', { name: '+ New Entry' }).click();
+  if (await page.getByRole('button', { name: 'Go deeper' }).isVisible()) await page.getByRole('button', { name: 'Go deeper' }).click();
   await page.getByLabel('Title', { exact: true }).fill(title);
   await page.getByLabel('Claim statement (measurable outcome)').fill('Sample claim for automated testing.');
   await page.getByLabel('Category', { exact: true }).selectOption('other');
@@ -69,7 +70,7 @@ test('creates and resolves decisions and shows their calibration', async ({ page
   }
   await expect(page.getByRole('heading', { name: /Calibration by Bin/ })).toBeVisible();
   const bucket = page.getByRole('row').filter({ hasText: '40–60%' });
-  await expect(bucket.getByRole('cell')).toHaveText(['40–60%', '5', '51%', '100%', '-49%']);
+  await expect(bucket.getByRole('cell').and(bucket.locator('td:not(:last-child)'))).toHaveText(['40–60%', '5', '51%', '100%', '-49%']);
 });
 
 test('exports the entire saved JSON store', async ({ page }) => {
@@ -82,7 +83,7 @@ test('exports the entire saved JSON store', async ({ page }) => {
   expect(download.suggestedFilename()).toBe('decision-engine-data.json');
   expect(await readFile(await download.path(), 'utf8')).toBe(raw);
   expect(JSON.parse(raw)).toMatchObject({
-    schemaVersion: 1,
+    schemaVersion: 2,
     entries: [{ title: 'Sample export decision', status: 'open' }],
   });
 });
@@ -94,7 +95,7 @@ test('shows an empty state and exports an empty journal', async ({ page }) => {
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export data' }).click();
   const download = await downloadPromise;
-  expect(JSON.parse(await readFile(await download.path(), 'utf8'))).toEqual({ schemaVersion: 1, entries: [] });
+  expect(JSON.parse(await readFile(await download.path(), 'utf8'))).toEqual({ schemaVersion: 2, entries: [] });
 
   await page.getByRole('button', { name: 'Analytics' }).click();
   await expect(page.getByText(/Resolve at least 5 binary decisions.*You have 0/)).toBeVisible();
@@ -143,6 +144,7 @@ test('shows loading and fallback messages when the chart CDN is unavailable', as
 
 test('navigates and activates controls from the keyboard', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Go deeper' }).press('Enter');
   await page.getByRole('button', { name: 'Save Decision' }).press('Enter');
   await expect(page.getByLabel('Title', { exact: true })).toBeFocused();
   await expect(page.getByLabel('Title', { exact: true })).toHaveAccessibleDescription('Title is required.');
@@ -201,8 +203,8 @@ test.describe('mobile performance', () => {
 
     await page.addInitScript(() => {
       function measure() {
-        const content = document.querySelector('#view-new-entry .form-section-title');
-        const field = document.getElementById('entryTitle');
+        const content = document.querySelector('#view-new-entry .section-title');
+        const field = document.getElementById('quickClaim');
         const paint = performance.getEntriesByName('first-contentful-paint')[0];
         if (paint && content?.getBoundingClientRect().height && field?.getBoundingClientRect().bottom <= innerHeight) {
           window.mainContentReadableMs = performance.now();

@@ -33,3 +33,21 @@ test('the last calibration bin includes 100% forecasts', () => {
   assert.equal(bin.avgForecast, 100);
   assert.equal(bin.gap, 0);
 });
+
+test('Wilson intervals are wide for small samples and bounded at the extremes', () => {
+  assert.equal(analytics.wilsonInterval(0, 0), null);
+  const balanced = analytics.wilsonInterval(1, 2);
+  assert.equal(Math.round(balanced.low), 9);
+  assert.equal(Math.round(balanced.high), 91);
+  const allYes = analytics.wilsonInterval(5, 5);
+  assert.equal(Math.round(allYes.low), 57);
+  assert.equal(Math.round(allYes.high), 100);
+  assert.equal(Math.round(analytics.wilsonInterval(0, 5).low), 0);
+});
+
+test('Brier standard error uses sample variance and needs at least two scores', () => {
+  assert.equal(analytics.brierStandardError([]), null);
+  assert.equal(analytics.brierStandardError([0.25]), null);
+  assert.equal(analytics.brierStandardError([0.25, 0.25]), 0);
+  assert.equal(analytics.brierStandardError([0, 1]), 0.5);
+});
