@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict');
-const { once } = require('node:events');
+const { EventEmitter, once } = require('node:events');
 const { test } = require('node:test');
 const { createRoomServer } = require('../server/room-server');
+const { acceptWebSocket } = require('../server/ws-lite');
 const { createRoomClient, roomEndpoint } = require('../js/room-client');
 const { listQuestionPacks, validateQuestionPack } = require('../js/question-packs');
 const practiceQuestions = require('../js/practice');
@@ -83,8 +84,12 @@ test('keeps private credentials and raw answers out of group state', { timeout: 
   assert.equal(collecting.participantCount, 1);
   assert.equal(collecting.groupStats.avgConfidence, 95);
   assert.equal(collecting.groupStats.percentCorrect, null);
+  assert.equal(collecting.groupStats.yesCount, null);
+  assert.equal(collecting.groupStats.noCount, null);
   host.sendHostAction('reveal');
   const revealed = await screenUpdates.until(value => value.revealed);
+  assert.equal(revealed.groupStats.yesCount, 1);
+  assert.equal(revealed.groupStats.noCount, 0);
   assert.equal(revealed.groupStats.percentCorrect, 100);
   assert.equal(revealed.groupStats.overconfidenceGap, -5);
   assert.equal(revealed.groupStats.calibrationBins[0].count, 1);
@@ -92,6 +97,50 @@ test('keeps private credentials and raw answers out of group state', { timeout: 
   assert(!JSON.stringify(revealed).includes(hostToken));
   assert(!JSON.stringify(revealed).includes(participant.participantToken));
   assert(!('answers' in revealed));
+});
+
+test('accepts a valid pack with 30 large JSON-escaped questions', { timeout: 5000 }, async t => {
+  const { client } = await fixture(t);
+  const largePack = {
+    ...pack,
+    questions: Array.from({ length: 30 }, (_, index) => ({
+      ...pack.questions[0],
+      id: 'sample-' + index,
+      prompt: pack.questions[0].prompt.padEnd(600, '\u0001'),
+      explanation: pack.questions[0].explanation.padEnd(1000, '\u0001'),
+      source: pack.questions[0].source.padEnd(200, '\u0001'),
+    })),
+  };
+  assert(validateQuestionPack(largePack));
+  assert(Buffer.byteLength(JSON.stringify(largePack)) > 256 * 1024);
+  const { state } = await client().createRoom(largePack);
+  assert.equal(state.totalQuestions, 30);
+});
+
+test('replies to pings below the send queue limit and disconnects a backed-up peer', () => {
+  const writes = [];
+  const socket = Object.assign(new EventEmitter(), {
+    writableLength: 0,
+    setNoDelay() {},
+    write: data => writes.push(data),
+    destroy() { this.destroyed = true; },
+  });
+  acceptWebSocket({
+    method: 'GET',
+    headers: {
+      upgrade: 'websocket',
+      'sec-websocket-version': '13',
+      'sec-websocket-key': Buffer.alloc(16).toString('base64'),
+    },
+  }, socket, Buffer.alloc(0), () => ({ close() {} }));
+  const ping = () => socket.emit('data', Buffer.from([0x89, 0x81, 1, 2, 3, 4, 0x40]));
+  ping();
+  assert.deepEqual(writes.at(-1), Buffer.from([0x8a, 1, 0x41]));
+  socket.writableLength = 256 * 1024 + 1;
+  const previousWrites = writes.length;
+  ping();
+  assert(socket.destroyed);
+  assert.equal(writes.length, previousWrites);
 });
 
 test('keeps room controls and responses after a transport drop', { timeout: 5000 }, async t => {

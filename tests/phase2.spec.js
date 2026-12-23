@@ -1,5 +1,6 @@
 const { once } = require('node:events');
 const { join } = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
 const { AxeBuilder } = require('@axe-core/playwright');
 const { createRoomServer } = require('../server/room-server');
@@ -29,6 +30,29 @@ test('leaves rooms unconfigured and hides the proposed pack until requested', as
   await expect(page.getByLabel('Question pack').locator('option')).toHaveText([
     'Calibration basics', 'Proposed — pending Greg’s approval: How many on the other side see you as an enemy?',
   ]);
+});
+
+test('opens a room from a local file without sharing its filesystem path', async ({ page }) => {
+  const server = createRoomServer();
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(pathToFileURL(join(__dirname, '../index.html')).href);
+    await page.getByRole('button', { name: 'Live Room' }).click();
+    await page.getByLabel('Room server URL').fill('ws://127.0.0.1:' + server.address().port);
+    await page.getByRole('button', { name: 'Open Room' }).click();
+    await expect(page.getByRole('heading', { name: 'Host controls' })).toBeVisible();
+    await expect(page.locator('#roomCodeDisplay')).toHaveText(/^[0-9A-F]{8}$/);
+    await expect(page.getByText(/Share the room code and server URL manually/)).toBeVisible();
+    await expect(page.getByLabel('Join link', { exact: true })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Big Screen' })).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    server.disconnectClients();
+    await new Promise(resolve => server.close(resolve));
+  }
 });
 
 test('runs an anonymous phone round on a separate big screen and restores the host after a drop', async ({ browser, page }) => {

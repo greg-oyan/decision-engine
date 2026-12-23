@@ -29,13 +29,20 @@ function initRooms() {
   }
 
   function shareLinks(code, server) {
-    const join = new URL(location.pathname, location.origin);
+    write('roomCodeDisplay', code);
+    if (!['http:', 'https:'].includes(location.protocol)) {
+      write('roomShareHint', 'Share the room code and server URL manually, or serve this app over HTTP(S) for join links and a separate Big Screen.');
+      for (const id of ['roomJoinLinkField', 'roomCopy', 'roomScreenLink', 'roomQr']) visible(id, false);
+      return;
+    }
+    const join = new URL(location.href);
+    join.search = '';
+    join.hash = '';
     join.searchParams.set('room', code);
     join.searchParams.set('server', server);
     const screen = new URL(join);
     screen.searchParams.delete('room');
     screen.searchParams.set('screen', code);
-    write('roomCodeDisplay', code);
     byId('roomJoinLink').value = join.href;
     byId('roomScreenLink').href = screen.href;
     renderRoomQr(byId('roomQr'), join.href).catch(() => write('roomQr', 'QR unavailable. Use the join link.'));

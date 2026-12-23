@@ -1,6 +1,7 @@
 const { createHash } = require('node:crypto');
 
-const maxMessage = 64 * 1024;
+const maxMessage = 512 * 1024;
+const maxSendQueue = 256 * 1024;
 const magic = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 
@@ -45,15 +46,21 @@ function acceptWebSocket(request, socket, head, connect) {
     end(payload);
   }
 
+  function sendFrame(opcode, payload) {
+    if (closing || socket.destroyed) return;
+    if (socket.writableLength > maxSendQueue) {
+      closing = true;
+      socket.destroy();
+      return;
+    }
+    socket.write(frame(opcode, payload));
+  }
+
   const handlers = connect({
-    send(payload) {
-      if (closing || socket.destroyed) return;
-      if (socket.writableLength > 256 * 1024) return socket.destroy();
-      socket.write(frame(1, Buffer.from(payload)));
-    },
+    send: payload => sendFrame(1, Buffer.from(payload)),
     close,
     terminate: () => socket.destroy(),
-    ping: () => { if (!closing && !socket.destroyed) socket.write(frame(9, Buffer.alloc(0))); },
+    ping: () => sendFrame(9, Buffer.alloc(0)),
   });
   socket.on('error', () => socket.destroy());
   socket.on('close', handlers.close);
@@ -100,7 +107,7 @@ function acceptWebSocket(request, socket, head, connect) {
         }
         return end(payload);
       }
-      if (opcode === 9) { socket.write(frame(10, payload)); continue; }
+      if (opcode === 9) { sendFrame(10, payload); continue; }
       if (opcode === 10) { handlers.pong(); continue; }
       if (opcode === 2) return close(1003);
       if ((opcode === 0) !== Boolean(fragments)) return close(1002);

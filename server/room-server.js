@@ -24,7 +24,9 @@ function aggregate(rounds, reveal) {
   }
   const rate = (value, n) => n > 0 ? Math.round(value / n * 10) / 10 : null;
   return {
-    count, yesCount, noCount: count - yesCount,
+    count,
+    yesCount: reveal ? yesCount : null,
+    noCount: reveal ? count - yesCount : null,
     avgConfidence: rate(confidence, count),
     percentCorrect: reveal ? rate(correct * 100, count) : null,
     overconfidenceGap: reveal ? rate(confidence - correct * 100, count) : null,
