@@ -47,6 +47,25 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(entry).toContainText('No active streak yet');
     });
 
+    test('refreshes daily progress at local midnight without changing views', async ({ page }) => {
+      await page.clock.install({ time: new Date('2029-03-11T07:58:00Z') });
+      await page.clock.pauseAt(new Date('2029-03-11T07:59:00Z'));
+      await page.goto('/');
+      const entry = todayStatus(page, 'new-entry');
+      await page.getByLabel('What will happen').fill('Sample: The package arrives by the agreed date');
+      await page.getByLabel('By when').fill('2029-03-31');
+      await page.getByRole('button', { name: 'Save Quick Entry' }).click();
+      await page.getByRole('button', { name: '+ New Entry', exact: true }).click();
+      await expect(entry).toContainText(todayDone);
+
+      await page.clock.fastForward(60_000);
+      await expect(entry).toContainText(todayOpen);
+      await expect(entry).toContainText('Streak: 1 day');
+
+      await page.clock.fastForward(23 * 60 * 60_000);
+      await expect(entry).toContainText('No active streak yet');
+    });
+
     test('counts practice separately and offers a review and next steps when the pack ends', async ({ page }) => {
       await page.goto('/');
       const journal = await page.evaluate(() => localStorage.getItem('dfEngine'));
@@ -163,3 +182,30 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     });
   });
 }
+
+test('provides a 44px Big Screen join link at 390px', async ({ page }) => {
+  const server = createRoomServer();
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  let screen;
+  try {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Live Room' }).click();
+    await page.getByLabel('Room server URL').fill('ws://127.0.0.1:' + server.address().port);
+    await page.getByRole('button', { name: 'Open Room' }).click();
+    [screen] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.getByRole('link', { name: 'Open Big Screen' }).click(),
+    ]);
+    await screen.setViewportSize({ width: 390, height: 844 });
+    const link = screen.getByRole('link', { name: 'Open the join page' });
+    await expect(link).toBeVisible();
+    const { width, height } = await link.boundingBox();
+    expect(width).toBeGreaterThanOrEqual(44);
+    expect(height).toBeGreaterThanOrEqual(44);
+  } finally {
+    await screen?.close();
+    server.disconnectClients();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

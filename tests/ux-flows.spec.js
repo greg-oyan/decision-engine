@@ -37,12 +37,47 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.getByRole('button', { name: 'Save Decision', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Sample: Study goal', exact: true })).toBeVisible();
       await page.getByRole('button', { name: '+ New Entry', exact: true }).click();
-      await expect(claim).toBeEmpty();
-      await expect(note).toBeHidden();
+      await expect(claim).toHaveValue(/^Sample: .*focused study sessions/);
+      await expect(note).toBeVisible();
       await expect(page.getByText('Saved to journal', { exact: true })).toBeVisible();
       await page.reload();
+      await expect(claim).toHaveValue(/^Sample: .*focused study sessions/);
+      await page.getByRole('button', { name: 'Save Quick Entry', exact: true }).click();
+      await page.getByRole('button', { name: '+ New Entry', exact: true }).click();
       await expect(claim).toBeEmpty();
+      await expect(note).toBeHidden();
+      await page.reload();
       await expect(page.getByText('Not saved yet', { exact: true })).toBeVisible();
+    });
+
+    test('clears only the submitted form and preserves the opposite draft across reloads', async ({ page }) => {
+      await page.goto('/');
+      const newEntry = page.getByRole('button', { name: '+ New Entry', exact: true });
+      const openFull = page.getByRole('button', { name: 'Go deeper' });
+      const title = page.getByLabel('Title', { exact: true });
+      const claim = page.getByLabel('What will happen');
+      await openFull.click();
+      await title.fill('Sample full-form draft');
+      await page.getByRole('button', { name: 'Close full form' }).click();
+
+      await saveQuick(page, 'Sample quick decision');
+      await newEntry.click();
+      await expect(claim).toBeEmpty();
+      await openFull.click();
+      await expect(title).toHaveValue('Sample full-form draft');
+      await page.reload();
+      await expect(title).toHaveValue('Sample full-form draft');
+      await expect(claim).toBeEmpty();
+
+      await page.getByRole('button', { name: 'Sample: Study goal' }).click();
+      await claim.fill('Sample unrelated quick draft');
+      await page.getByRole('button', { name: 'Save Decision', exact: true }).click();
+      await newEntry.click();
+      await expect(claim).toHaveValue('Sample unrelated quick draft');
+      await page.reload();
+      await expect(claim).toHaveValue('Sample unrelated quick draft');
+      await openFull.click();
+      await expect(title).toBeEmpty();
     });
 
     test('restores quick and full fields including dynamic rows, then clears the draft', async ({ page }) => {
@@ -126,6 +161,19 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.getByRole('combobox', { name: 'Filter by status' }).selectOption('archived');
       await expect(entry).toBeVisible();
       expect(dialogs).toEqual([]);
+    });
+
+    test('wraps long unbroken claims in the decision list and detail', async ({ page }) => {
+      await page.goto('/');
+      const claim = 'Z'.repeat(400);
+      await saveQuick(page, claim);
+      const card = page.locator('.entry-card-link');
+      await expect(card).toBeVisible();
+      const fitsViewport = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+      expect(await fitsViewport()).toBe(true);
+      await card.click();
+      await expect(page.getByText(claim, { exact: true })).toBeVisible();
+      expect(await fitsViewport()).toBe(true);
     });
 
     test('offers direct next steps from empty Decisions and insufficient Analytics', async ({ page }) => {

@@ -483,6 +483,7 @@ select:focus { border-color: var(--focus); }
 .detail-meta-label { font-weight: 700; }
 
 .entry-card { cursor: pointer; }
+.entry-card, #entryDetail { overflow-wrap: anywhere; }
 
 .badge { color: var(--text-secondary); }
 .badge-resolved, .gap-under { color: var(--success); }
@@ -525,6 +526,7 @@ select:focus { border-color: var(--focus); }
   color: inherit;
   font: inherit;
   text-align: left;
+  overflow-wrap: inherit;
   cursor: pointer;
 }
 
@@ -737,8 +739,9 @@ kbd {
 .shortcut-setting { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; }
 
 @media (max-width: 720px) {
-  button, a.btn, summary { min-height: 44px; min-width: 44px; }
+  button, a.btn, summary, #screenJoinLink { min-height: 44px; min-width: 44px; }
   summary { align-content: center; }
+  #screenJoinLink { display: inline-flex; align-items: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

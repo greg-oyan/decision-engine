@@ -5,7 +5,7 @@ function initEntryDraft() {
   const controls = Array.from(view.querySelectorAll('input[id], textarea[id], select[id]'));
   const rows = { assumptions: 'Assumption', counterfactuals: 'Failure mode' };
   const status = byId('entryDraftStatus');
-  let sample = false;
+  let sample = { quick: false, full: false };
   const defaults = JSON.stringify(snapshot());
   const examples = {
     feature: {
@@ -55,9 +55,9 @@ function initEntryDraft() {
     if (status.textContent !== message) status.textContent = message;
   }
 
-  function setSample(loaded) {
-    sample = loaded;
-    byId('entrySampleStatus').textContent = loaded ? 'Sample loaded — edit to make it yours or save to try the flow' : '';
+  function setSample(quick, full) {
+    sample = { quick, full };
+    byId('entrySampleStatus').textContent = quick || full ? 'Sample loaded — edit to make it yours or save to try the flow' : '';
   }
 
   function refreshSliders() {
@@ -74,14 +74,14 @@ function initEntryDraft() {
     for (let i = 0; i < count; i++) addDynamicRow(id, rows[id]).value = values[i] || '';
   }
 
-  function save() {
+  function save(message, failure = 'Draft not saved — browser storage is unavailable.') {
     const draft = JSON.stringify(snapshot());
     try {
       if (draft === defaults) localStorage.removeItem(key);
       else localStorage.setItem(key, draft);
-      announce(draft === defaults ? 'Not saved yet' : 'Draft saved');
+      announce(message || (draft === defaults ? 'Not saved yet' : 'Draft saved'));
     } catch {
-      announce('Draft not saved — browser storage is unavailable.');
+      announce(failure);
     }
   }
 
@@ -98,7 +98,8 @@ function initEntryDraft() {
       for (const control of controls) control.value = draft.fields[control.id];
       for (const id of Object.keys(rows)) writeRows(id, draft.rows[id]);
       setFullFormOpen(draft.full, false);
-      setSample(draft.sample === true);
+      setSample(draft.sample === true || draft.sample?.quick === true,
+        draft.sample === true || draft.sample?.full === true);
       refreshSliders();
       announce('Draft saved');
     } catch {
@@ -106,22 +107,21 @@ function initEntryDraft() {
     }
   }
 
-  function resetFields() {
+  function resetQuick() {
     byId('quickEntryForm').reset();
-    clearForm();
-    refreshSliders();
+    byId('quickProbabilityValue').value = '50%';
   }
 
-  function clear(message, failure) {
-    resetFields();
-    setFullFormOpen(false, false);
-    setSample(false);
-    try {
-      localStorage.removeItem(key);
-      announce(message);
-    } catch {
-      announce(failure);
+  function markSaved(mode) {
+    if (mode === 'quick') {
+      resetQuick();
+      setSample(false, sample.full);
+    } else {
+      clearForm();
+      setFullFormOpen(false, false);
+      setSample(sample.quick, false);
     }
+    save('Saved to journal', 'Saved to journal; couldn’t update the local draft.');
   }
 
   restore();
@@ -129,7 +129,11 @@ function initEntryDraft() {
     if (event.target.matches('input, textarea, select')) save();
   });
   byId('clearEntryDraft').addEventListener('click', () => {
-    clear('Not saved yet', 'Couldn’t clear the saved draft from this browser.');
+    resetQuick();
+    clearForm();
+    setFullFormOpen(false, false);
+    setSample(false, false);
+    save('Not saved yet', 'Couldn’t clear the saved draft from this browser.');
     byId('quickClaim').focus();
   });
   for (const button of view.querySelectorAll('[data-entry-sample]')) {
@@ -139,7 +143,8 @@ function initEntryDraft() {
       date.setDate(date.getDate() + example.days);
       const due = formatInputDate(date);
       const claim = 'Sample: ' + example.claim;
-      resetFields();
+      resetQuick();
+      clearForm();
       for (const [id, value] of Object.entries({
         quickClaim: claim, quickProbability: example.probability, quickResolveBy: due,
         entryTitle: example.title, entryClaim: claim, entryCategory: example.category,
@@ -149,9 +154,9 @@ function initEntryDraft() {
       writeRows('assumptions', example.assumptions);
       writeRows('counterfactuals', example.counterfactuals);
       refreshSliders();
-      setSample(true);
+      setSample(true, true);
       save();
     });
   }
-  return { save, clear };
+  return { save, markSaved };
 }

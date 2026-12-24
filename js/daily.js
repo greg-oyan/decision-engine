@@ -1,6 +1,24 @@
 const dailyActivityKey = 'dfe_daily_activity';
 const practiceDaysThisPage = new Set();
 
+function initDailyActivity() {
+  let timer;
+
+  function refresh() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+
+    renderDailyActivity();
+    const now = new Date();
+    const midnight = new Date(now);
+    midnight.setHours(24, 0, 0, 0);
+    timer = setTimeout(refresh, midnight - now);
+  }
+
+  document.addEventListener('visibilitychange', refresh);
+  refresh();
+}
+
 function getPracticeDays() {
   const dates = JSON.parse(localStorage.getItem(dailyActivityKey));
   if (dates === null) return [];

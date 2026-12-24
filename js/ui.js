@@ -150,7 +150,7 @@ function handleQuickSave(event) {
     evidenceToChangeMind: ''
   };
   if (!withStorage(function() { return saveEntry(entry); })) return;
-  showSavedDecision();
+  showSavedDecision('quick');
 }
 
 function addDynamicRow(containerId, placeholder) {
@@ -332,11 +332,11 @@ function handleSaveEntry() {
   };
 
   if (!withStorage(function() { return saveEntry(entry); })) return;
-  showSavedDecision();
+  showSavedDecision('full');
 }
 
-function showSavedDecision() {
-  entryDraft.clear('Saved to journal', 'Saved to journal; couldn’t clear the local draft.');
+function showSavedDecision(mode) {
+  entryDraft.markSaved(mode);
   showToast('Decision saved.');
   switchTab('entries');
   document.querySelector('.tab-btn[data-tab="entries"]').focus();
@@ -1159,9 +1159,7 @@ function initApp() {
   clearForm();
   entryDraft = initEntryDraft();
 
-  document.addEventListener('visibilitychange', function() {
-    if (!document.hidden && (currentView === 'new-entry' || currentView === 'practice')) renderDailyActivity();
-  });
+  initDailyActivity();
   switchTab(initRooms() ? 'live-room' : 'new-entry');
 }
 
