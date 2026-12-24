@@ -56,6 +56,10 @@ function updateCalibrationChart(bins) {
   // Midpoints represent "perfect calibration" diagonal
   var binMidpoints = bins.map(function(b) { return (b.min + Math.min(b.max, 100)) / 2; });
   var hitRates = bins.map(function(b) { return b.hitRate; });
+  var theme = getComputedStyle(document.documentElement);
+  var text = theme.getPropertyValue('--text-secondary').trim();
+  var accent = theme.getPropertyValue('--accent').trim();
+  var control = theme.getPropertyValue('--border-control').trim();
 
   var data = {
     labels: bins.map(function(b) { return b.label; }),
@@ -63,7 +67,7 @@ function updateCalibrationChart(bins) {
       {
         label: 'Perfect Calibration',
         data: binMidpoints,
-        borderColor: 'rgba(156, 163, 175, 0.5)',
+        borderColor: control,
         borderDash: [6, 4],
         borderWidth: 2,
         pointRadius: 0,
@@ -73,8 +77,8 @@ function updateCalibrationChart(bins) {
       {
         label: 'Your Hit Rate',
         data: hitRates,
-        borderColor: '#3b82f6',
-        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+        borderColor: accent,
+        backgroundColor: accent,
         borderWidth: 2,
         pointRadius: 6,
         pointHoverRadius: 8,
@@ -88,10 +92,11 @@ function updateCalibrationChart(bins) {
   var options = {
     responsive: true,
     maintainAspectRatio: false,
+    animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : {},
     plugins: {
       legend: {
         position: 'bottom',
-        labels: { padding: 15, usePointStyle: true }
+        labels: { padding: 15, usePointStyle: true, color: text }
       },
       tooltip: {
         callbacks: {
@@ -106,19 +111,23 @@ function updateCalibrationChart(bins) {
       y: {
         beginAtZero: true,
         max: 100,
-        title: { display: true, text: 'Actual hit rate (%)' },
-        ticks: { callback: function(v) { return v + '%'; } },
-        grid: { color: 'rgba(0,0,0,0.05)' }
+        title: { display: true, text: 'Actual hit rate (%)', color: text },
+        ticks: { color: text, callback: function(v) { return v + '%'; } },
+        grid: { color: theme.getPropertyValue('--border-subtle').trim() },
+        border: { color: control }
       },
       x: {
-        title: { display: true, text: 'Forecast probability bin' },
-        grid: { display: false }
+        title: { display: true, text: 'Forecast probability bin', color: text },
+        ticks: { color: text },
+        grid: { display: false },
+        border: { color: control }
       }
     }
   };
 
   if (calibrationChart) {
     calibrationChart.data = data;
+    calibrationChart.options = options;
     calibrationChart.update('none');
   } else {
     calibrationChart = new Chart(ctx, {

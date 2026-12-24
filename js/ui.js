@@ -7,6 +7,7 @@ var currentView = 'new-entry';
 var currentDetailId = null;
 var currentTooltipTrigger = null;
 var renderTeams;
+var entryDraft;
 
 // Debounce helper
 function debounce(func, wait) {
@@ -38,6 +39,7 @@ function switchTab(tabName) {
     view.classList.toggle('hidden', view.id !== 'view-' + tabName);
   });
 
+  if (tabName === 'new-entry' || tabName === 'practice') renderDailyActivity();
   if (tabName === 'entries') {
     hideDetail();
   } else if (tabName === 'analytics') {
@@ -76,19 +78,21 @@ function initForm() {
 
   document.getElementById('addAssumption').addEventListener('click', function() {
     var input = addDynamicRow('assumptions', 'Assumption');
-    if (input) input.focus();
+    if (input) {
+      input.focus();
+      entryDraft.save();
+    }
   });
   document.getElementById('addCounterfactual').addEventListener('click', function() {
     var input = addDynamicRow('counterfactuals', 'Failure mode');
-    if (input) input.focus();
+    if (input) {
+      input.focus();
+      entryDraft.save();
+    }
   });
 
   // Set min date to today
-  var today = new Date();
-  var yyyy = today.getFullYear();
-  var mm = String(today.getMonth() + 1).padStart(2, '0');
-  var dd = String(today.getDate()).padStart(2, '0');
-  var minDate = yyyy + '-' + mm + '-' + dd;
+  var minDate = formatInputDate(new Date());
   document.getElementById('resolveBy').min = minDate;
   document.getElementById('quickResolveBy').min = minDate;
 
@@ -102,15 +106,23 @@ function initForm() {
   });
   document.getElementById('goDeeper').addEventListener('click', function(event) {
     setFullFormOpen(event.currentTarget.getAttribute('aria-expanded') !== 'true');
+    entryDraft.save();
   });
 }
 
-function setFullFormOpen(open) {
+function formatInputDate(date) {
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' +
+    String(date.getDate()).padStart(2, '0');
+}
+
+function setFullFormOpen(open, focus = true) {
   var toggle = document.getElementById('goDeeper');
+  var full = document.getElementById('fullEntryForm');
   toggle.setAttribute('aria-expanded', String(open));
   toggle.textContent = open ? 'Close full form' : 'Go deeper';
-  document.getElementById('fullEntryForm').classList.toggle('hidden', !open);
-  if (open) document.getElementById('entryTitle').focus();
+  full.classList.toggle('hidden', !open);
+  (open ? full : document.getElementById('quickEntryForm')).append(document.getElementById('entryDraftControls'));
+  if (open && focus) document.getElementById('entryTitle').focus();
 }
 
 function handleQuickSave(event) {
@@ -138,9 +150,7 @@ function handleQuickSave(event) {
     evidenceToChangeMind: ''
   };
   if (!withStorage(function() { return saveEntry(entry); })) return;
-  event.currentTarget.reset();
-  document.getElementById('quickProbabilityValue').value = '50%';
-  showSavedDecision();
+  showSavedDecision('quick');
 }
 
 function addDynamicRow(containerId, placeholder) {
@@ -161,6 +171,7 @@ function addDynamicRow(containerId, placeholder) {
     row.remove();
     labelRows();
     next.querySelector('input').focus();
+    entryDraft.save();
   });
 
   container.appendChild(row);
@@ -321,12 +332,11 @@ function handleSaveEntry() {
   };
 
   if (!withStorage(function() { return saveEntry(entry); })) return;
-  clearForm();
-  setFullFormOpen(false);
-  showSavedDecision();
+  showSavedDecision('full');
 }
 
-function showSavedDecision() {
+function showSavedDecision(mode) {
+  entryDraft.markSaved(mode);
   showToast('Decision saved.');
   switchTab('entries');
   document.querySelector('.tab-btn[data-tab="entries"]').focus();
@@ -352,13 +362,65 @@ function showToast(message) {
   }, 2500);
 }
 
+function showArchiveToast(id) {
+  document.querySelector('.toast')?.remove();
+  var toast = document.createElement('div');
+  toast.className = 'toast show archive-toast';
+  var message = document.createElement('p');
+  message.setAttribute('role', 'status');
+  var undo = document.createElement('button');
+  undo.type = 'button';
+  undo.className = 'btn btn-secondary';
+  undo.textContent = 'Undo';
+  var dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.className = 'btn btn-secondary';
+  dismiss.textContent = 'Dismiss';
+  dismiss.setAttribute('aria-label', 'Dismiss archive notification');
+  toast.append(message, undo, dismiss);
+  document.getElementById('archiveNotice').append(toast);
+  message.textContent = 'Decision archived.';
+  undo.focus();
+  dismiss.addEventListener('click', function() {
+    toast.remove();
+    focusJournal();
+  });
+  undo.addEventListener('click', function() {
+    var restored = withStorage(function() { return unarchiveEntry(id); });
+    if (!restored) return;
+    if (currentDetailId === id) renderDetail(restored);
+    else if (!currentDetailId) renderEntryList();
+    showToast('Decision unarchived.');
+    focusJournal(id);
+  });
+}
+
+function focusJournal(id) {
+  if (currentDetailId) {
+    document.querySelector('#entryDetailContent h3').focus();
+    return;
+  }
+  var entry = id && document.querySelector('.entry-card[data-id="' + CSS.escape(id) + '"] .entry-card-link');
+  (entry || document.getElementById('statusFilter')).focus();
+}
+
+function recordDecision() {
+  switchTab('new-entry');
+  document.getElementById('quickClaim').focus();
+}
+
 // ============================================
 // Entry List View
 // ============================================
 
 function renderEntryList() {
   var entries = withStorage(getAllEntries);
-  if (!entries) return;
+  var container = document.getElementById('entryListContent');
+  document.getElementById('entriesEmpty').classList.toggle('hidden', !entries || entries.length > 0);
+  if (!entries || entries.length === 0) {
+    container.replaceChildren();
+    return;
+  }
   var searchTerm = (document.getElementById('searchInput').value || '').toLowerCase().trim();
   var categoryFilter = document.getElementById('categoryFilter').value;
   var statusFilter = document.getElementById('statusFilter').value;
@@ -390,13 +452,8 @@ function renderEntryList() {
     });
   }
 
-  var container = document.getElementById('entryListContent');
-
   if (filtered.length === 0) {
-    var msg = entries.length === 0
-      ? 'No decisions yet. Create your first one using the "+ New Entry" tab.'
-      : 'No decisions match your filters.';
-    container.innerHTML = '<p class="empty-state">' + msg + '</p>';
+    container.innerHTML = '<p class="empty-state">No decisions match your filters.</p>';
     return;
   }
 
@@ -577,12 +634,9 @@ function renderDetail(entry) {
   var btnArchive = document.getElementById('btnArchive');
   if (btnArchive) {
     btnArchive.addEventListener('click', function() {
-      if (confirm('Archive this decision? It will be hidden from the default list.')) {
-        if (!withStorage(function() { return archiveEntry(entry.id); })) return;
-        showToast('Decision archived.');
-        hideDetail();
-        document.getElementById('statusFilter').focus();
-      }
+      if (!withStorage(function() { return archiveEntry(entry.id); })) return;
+      hideDetail();
+      showArchiveToast(entry.id);
     });
   }
 
@@ -776,7 +830,11 @@ function showResolveForm(entry) {
 
 function renderAnalytics() {
   var entries = withStorage(getAllEntries);
-  if (!entries) return;
+  var callout = document.getElementById('earlyCalibration');
+  if (!entries) {
+    callout.classList.add('hidden');
+    return;
+  }
   var stats = getSummaryStats(entries);
   var bins = getCalibrationBins(entries);
   var notable = getNotableDecisions(entries);
@@ -789,9 +847,26 @@ function renderAnalytics() {
   document.getElementById('statBrierUncertainty').textContent = stats.brierSE === null
     ? 'Too few to estimate uncertainty'
     : '± ' + stats.brierSE.toFixed(3) + ' standard error';
-  document.getElementById('earlyCalibration').classList.toggle('hidden', stats.binaryResolved >= 10);
-  document.getElementById('earlyCalibrationText').textContent = 'Based on ' + stats.binaryResolved +
+  var insufficient = stats.binaryResolved < 5;
+  callout.classList.toggle('hidden', stats.binaryResolved >= 10);
+  var earlyText = document.getElementById('earlyCalibrationText');
+  earlyText.classList.toggle('hidden', stats.binaryResolved === 0);
+  earlyText.textContent = 'Based on ' + stats.binaryResolved +
     ' resolved binary forecasts. Small samples have wide uncertainty; resolve more forecasts before drawing conclusions.';
+  var threshold = document.getElementById('analyticsThreshold');
+  threshold.classList.toggle('hidden', !insufficient);
+  threshold.textContent = 'Resolve at least 5 binary decisions (Occurred / Did Not Occur) to see the calibration chart. You have ' + stats.binaryResolved + '.';
+  var next = document.getElementById('analyticsNext');
+  next.classList.toggle('hidden', !insufficient);
+  if (insufficient) {
+    var pending = entries.find(function(entry) { return entry.status === 'open' && !entry.archived; });
+    next.textContent = pending ? 'Resolve a pending decision' : 'Record a decision';
+    next.onclick = pending ? function() {
+      switchTab('entries');
+      showDetail(pending.id);
+      document.getElementById('btnResolve')?.click();
+    } : recordDecision;
+  }
 
   // Calibration table
   var tableBody = document.getElementById('calibrationTableBody');
@@ -819,9 +894,8 @@ function renderAnalytics() {
   var notableContainer = document.getElementById('notableDecisions');
   document.getElementById('calibrationTableContainer').classList.toggle('hidden', stats.binaryResolved === 0);
 
-  if (stats.binaryResolved < 5) {
-    notableContainer.innerHTML =
-      '<p class="empty-state analytics-empty">Resolve at least 5 binary decisions (Occurred / Did Not Occur) to see the calibration chart. You have ' + stats.binaryResolved + '.</p>';
+  if (insufficient) {
+    notableContainer.replaceChildren();
     document.getElementById('calibrationChartContainer').classList.add('hidden');
   } else {
     document.getElementById('calibrationChartContainer').classList.remove('hidden');
@@ -1073,6 +1147,7 @@ function initApp() {
     else document.getElementById('searchInput').focus();
   });
   initDataControls();
+  document.getElementById('recordFirstDecision').addEventListener('click', recordDecision);
 
   // Search & filters
   var debouncedRender = debounce(renderEntryList, 200);
@@ -1082,7 +1157,9 @@ function initApp() {
 
   // Set up default rows
   clearForm();
+  entryDraft = initEntryDraft();
 
+  initDailyActivity();
   switchTab(initRooms() ? 'live-room' : 'new-entry');
 }
 

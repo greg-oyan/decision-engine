@@ -13,6 +13,7 @@ function initRooms() {
   const actions = Array.from(byId('roomControls').querySelectorAll('button'));
   const packs = DecisionQuestionPacks.listQuestionPacks();
   let client, role, state, status, answered, sending, shownRound, sharedCode;
+  let presenterLayout = false;
 
   for (const pack of packs) packField.add(new Option(pack.title, pack.id));
   if (query.get('showPendingPacks') === '1') {
@@ -28,6 +29,15 @@ function initRooms() {
     visible('roomError', Boolean(message));
   }
 
+  function roomJoinUrl(code, server) {
+    const join = new URL(location.href);
+    join.search = '';
+    join.hash = '';
+    join.searchParams.set('room', code);
+    join.searchParams.set('server', server);
+    return join;
+  }
+
   function shareLinks(code, server) {
     write('roomCodeDisplay', code);
     if (!['http:', 'https:'].includes(location.protocol)) {
@@ -35,17 +45,39 @@ function initRooms() {
       for (const id of ['roomJoinLinkField', 'roomCopy', 'roomScreenLink', 'roomQr']) visible(id, false);
       return;
     }
-    const join = new URL(location.href);
-    join.search = '';
-    join.hash = '';
-    join.searchParams.set('room', code);
-    join.searchParams.set('server', server);
+    const join = roomJoinUrl(code, server);
     const screen = new URL(join);
     screen.searchParams.delete('room');
     screen.searchParams.set('screen', code);
     byId('roomJoinLink').value = join.href;
     byId('roomScreenLink').href = screen.href;
     renderRoomQr(byId('roomQr'), join.href).catch(() => write('roomQr', 'QR unavailable. Use the join link.'));
+  }
+
+  function sharePresenterJoin(code, server) {
+    write('screenJoinCode', code);
+    if (!['http:', 'https:'].includes(location.protocol)) return;
+    const join = roomJoinUrl(code, server);
+    byId('screenJoinLink').href = join.href;
+    visible('screenJoinLink', true);
+    const qr = byId('screenQr');
+    qr.replaceChildren();
+    visible('screenQr', true);
+    renderRoomQr(qr, join.href).catch(() => visible('screenQr', false));
+  }
+
+  function setPresenterLayout(isScreen) {
+    if (presenterLayout === isScreen) return;
+    presenterLayout = isScreen;
+    byId('roomRound').classList.toggle('presenter-round', isScreen);
+    const sourceDetails = byId('screenSourceDetails');
+    if (isScreen) {
+      sourceDetails.append(byId('roomSource'));
+      byId('screenCalibrationDetails').append(byId('roomOverall'));
+    } else {
+      sourceDetails.before(byId('roomSource'));
+      byId('roomBins').after(byId('roomOverall'));
+    }
   }
 
   function renderSource(question) {
@@ -69,15 +101,30 @@ function initRooms() {
     write('roomCalibration', stats.count === 0 ? 'No answers yet.' :
       !state.revealed ? 'The host will reveal how often we were right.' :
       'Confidence minus accuracy: ' + stats.overconfidenceGap + ' percentage points.');
-    visible('roomBins', stats.calibrationBins.length > 0);
-    byId('roomBins').replaceChildren(...stats.calibrationBins.map(bin => {
-      const item = document.createElement('li');
-      const upper = bin.max === 100 ? 100 : bin.max - 1;
-      item.textContent = bin.min + '–' + upper + '% confidence: ' + bin.count + ' ' +
-        (bin.count === 1 ? 'answer' : 'answers') + ' · ' + percent(bin.avgConfidence) +
-        ' average confidence · ' + percent(bin.percentCorrect) + ' right';
-      return item;
-    }));
+    const bins = stats.calibrationBins;
+    const binLabel = bin => bin.min + '–' + (bin.max === 100 ? 100 : bin.max - 1) + '%';
+    visible('roomBins', !presenterLayout && bins.length > 0);
+    if (presenterLayout) {
+      visible('screenCalibrationTable', bins.length > 0);
+      visible('screenCalibrationEmpty', bins.length === 0);
+      write('screenCalibrationEmpty', state.revealed ?
+        'No responses for this round.' : 'Calibration is available after the host reveals the answer.');
+      byId('screenBins').replaceChildren(...bins.map(bin => {
+        const row = document.createElement('tr');
+        for (const value of [binLabel(bin), bin.count, percent(bin.avgConfidence), percent(bin.percentCorrect)]) {
+          row.insertCell().textContent = value;
+        }
+        return row;
+      }));
+    } else {
+      byId('roomBins').replaceChildren(...bins.map(bin => {
+        const item = document.createElement('li');
+        item.textContent = binLabel(bin) + ' confidence: ' + bin.count + ' ' +
+          (bin.count === 1 ? 'answer' : 'answers') + ' · ' + percent(bin.avgConfidence) +
+          ' average confidence · ' + percent(bin.percentCorrect) + ' right';
+        return item;
+      }));
+    }
     const overall = stats.overallStats;
     write('roomOverall', overall.count ?
       'Across revealed rounds: ' + percent(overall.avgConfidence) + ' average confidence and ' +
@@ -95,14 +142,19 @@ function initRooms() {
     const connected = status === 'connected';
     const question = state.currentQuestion;
     const isParticipant = role === 'participant';
+    const isScreen = role === 'screen';
     const finished = state.status === 'finished';
     const showResults = connected && !state.hidden;
+    setPresenterLayout(isScreen);
+    visible('screenJoin', isScreen);
     if (shownRound !== state.roundId) {
       shownRound = state.roundId;
       answered = answered === state.roundId ? answered : null;
       sending = false;
       answerForm.reset();
       byId('roomConfidenceValue').value = confidence.value + '%';
+      byId('screenSourceDetails').open = false;
+      byId('screenCalibrationDetails').open = false;
     }
     write('roomRoundTitle', isParticipant ? 'Room question' : 'Big Screen');
     write('roomProgress', 'Question ' + (state.questionIndex + 1) + ' of ' + state.totalQuestions + ' · Room ' + state.roomCode);
@@ -119,8 +171,12 @@ function initRooms() {
     const showSource = showResults && typeof question.yes === 'boolean';
     if (showSource) renderSource(question);
     visible('roomSource', showSource);
-    visible('roomGroup', !isParticipant && showResults && Boolean(state.groupStats));
-    if (!isParticipant && showResults && state.groupStats) renderGroup(state.groupStats);
+    visible('screenSourceDetails', isScreen && showSource);
+    const showGroup = !isParticipant && showResults && Boolean(state.groupStats);
+    visible('roomGroup', showGroup);
+    visible('roomGroupDetails', showGroup);
+    visible('screenCalibrationDetails', isScreen && showGroup);
+    if (showGroup) renderGroup(state.groupStats);
     for (const control of actions) {
       const action = control.dataset.roomAction;
       control.disabled = !connected || (action === 'next' && (!state.revealed || finished)) ||
@@ -159,9 +215,10 @@ function initRooms() {
           answered = ready.answered ? ready.state.roundId : null;
           sending = false;
           errorMessage();
-          if (role === 'host' && sharedCode !== ready.roomCode) {
+          if ((role === 'host' || role === 'screen') && sharedCode !== ready.roomCode) {
             sharedCode = ready.roomCode;
-            shareLinks(sharedCode, endpoint);
+            if (role === 'host') shareLinks(sharedCode, endpoint);
+            else sharePresenterJoin(sharedCode, endpoint);
           }
         },
         onAccepted(roundId) {

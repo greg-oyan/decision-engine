@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Decision Friction Engine</title>
   <meta name="description" content="Force System 2 thinking. Track your forecast calibration over time.">
+  <script>
+    (() => {
+      let choice;
+      try { choice = localStorage.getItem('dfe_theme'); } catch {}
+      document.documentElement.dataset.theme = ['light', 'dark'].includes(choice)
+        ? choice : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    })();
+  </script>
   <link rel="stylesheet" href="css/styles.css">
 <link rel="canonical" href="https://greg-oyan.github.io/decision-engine/">
 <meta name="author" content="Greg Oyan">
@@ -19,12 +27,18 @@
 </head>
 
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="app-container">
     <div class="container">
 
       <header>
         <h1>Decision Friction Engine</h1><small style="display:block;font:12px/1.5 system-ui;margin:4px 0">Built by <a href="https://greg-oyan.github.io/" style="color:inherit">Greg Oyan</a></small><details><summary>About this project</summary><p>Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.</p></details>
         <p class="subtitle">Force System 2. Track calibration.</p>
+        <div class="header-tools">
+          <button class="btn btn-secondary" type="button" id="openCommands" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">Commands <kbd id="commandKey" aria-hidden="true">Ctrl K</kbd></button>
+          <button class="btn btn-secondary" type="button" id="openShortcuts" aria-label="Keyboard shortcuts" aria-haspopup="dialog" aria-keyshortcuts="?">?</button>
+          <button class="btn btn-secondary" type="button" id="themeToggle" aria-pressed="false">Dark mode</button>
+        </div>
       </header>
 
       <!-- Tab bar -->
@@ -37,13 +51,21 @@
         <button class="tab-btn" data-tab="teams">Teams</button>
       </nav>
 
-      <main>
+      <main id="main-content" tabindex="-1">
       <p id="storageError" class="storage-error hidden" role="alert"></p>
 
       <!-- ========== VIEW: NEW ENTRY ========== -->
       <div id="view-new-entry" class="view">
         <div class="card">
           <h2 class="section-title">Quick Entry</h2>
+          <p class="daily-activity" role="status"><span></span><span></span></p>
+          <div class="entry-samples" role="group" aria-label="Try a sample decision">
+            <button type="button" class="btn btn-secondary" data-entry-sample="feature">Sample: Ship a feature</button>
+            <button type="button" class="btn btn-secondary" data-entry-sample="contractor">Sample: Hire a contractor</button>
+            <button type="button" class="btn btn-secondary" data-entry-sample="study">Sample: Study goal</button>
+          </div>
+          <p class="helper">Loading a sample replaces the current draft.</p>
+          <p id="entrySampleStatus" class="helper" role="status"></p>
           <form id="quickEntryForm">
             <div class="form-group">
               <label for="quickClaim">What will happen</label>
@@ -66,6 +88,10 @@
             <div class="form-actions">
               <button type="button" id="goDeeper" class="btn btn-secondary" aria-expanded="false" aria-controls="fullEntryForm">Go deeper</button>
               <button type="submit" class="btn btn-primary">Save Quick Entry</button>
+            </div>
+            <div class="draft-controls" id="entryDraftControls">
+              <p id="entryDraftStatus" class="helper" role="status">Not saved yet</p>
+              <button type="button" id="clearEntryDraft" class="btn btn-secondary">Clear draft</button>
             </div>
           </form>
         </div>
@@ -224,9 +250,14 @@
 
         <div class="card">
           <h2 class="section-title">Decisions</h2>
+          <div id="archiveNotice"></div>
 
           <!-- List container -->
           <div id="entryListContainer">
+            <div id="entriesEmpty" class="notice hidden">
+              <p>No decisions yet. Create your first one using the "+ New Entry" tab.</p>
+              <button type="button" class="btn btn-primary" id="recordFirstDecision">Record your first decision</button>
+            </div>
             <div class="data-actions">
               <button type="button" id="exportData" class="btn btn-secondary">Export data</button>
               <button type="button" id="importData" class="btn btn-secondary">Import JSON</button>
@@ -326,6 +357,8 @@
 
           <div id="earlyCalibration" class="notice hidden">
             <strong>Too early to tell</strong>
+            <p id="analyticsThreshold"></p>
+            <button type="button" class="btn btn-primary" id="analyticsNext"></button>
             <p id="earlyCalibrationText"></p>
           </div>
           <div class="stats-row">
@@ -396,6 +429,7 @@
         <div class="card">
           <h2 class="section-title">Practice</h2>
           <p>Forecast historical yes/no outcomes before revealing the answer. Practice is stored separately from your decisions.</p>
+          <p class="daily-activity" role="status"><span></span><span></span></p>
           <p id="practiceProgress" class="helper"></p>
           <form id="practiceForm">
             <h3 id="practiceQuestion" class="card-title" tabindex="-1"></h3>
@@ -412,6 +446,18 @@
           <p id="practiceStatus" role="status" tabindex="-1"></p>
           <button type="button" id="practiceNext" class="btn btn-secondary hidden">Next question</button>
         </div>
+        <section id="practiceSummary" class="card hidden" aria-labelledby="practiceSummaryTitle">
+          <h3 id="practiceSummaryTitle" tabindex="-1">Session Summary</h3>
+          <h4>What went well</h4>
+          <p id="practiceStrength"></p>
+          <h4>What to review</h4>
+          <p id="practiceReview"></p>
+          <h4>Next step</h4>
+          <div class="data-actions">
+            <button type="button" id="practiceRecord" class="btn btn-primary">Record a real decision</button>
+            <button type="button" id="practiceAgain" class="btn btn-secondary">Practice again</button>
+          </div>
+        </section>
         <div class="card">
           <h3>Practice Calibration</h3>
           <p id="practiceAverage"></p>
@@ -485,6 +531,24 @@
         </section>
         <section class="card hidden" id="roomRound" aria-labelledby="roomRoundTitle">
           <h2 id="roomRoundTitle" class="section-title">Big Screen</h2>
+          <div id="screenJoin" class="presenter-join hidden">
+            <div>
+              <p>Join Code</p>
+              <strong id="screenJoinCode"></strong>
+              <a id="screenJoinLink" class="hidden">Open the join page</a>
+            </div>
+            <div id="screenQr" class="room-qr hidden" role="img" aria-label="QR code to join this room"></div>
+          </div>
+          <div id="roomGroup" class="hidden">
+            <dl class="room-metrics">
+              <div><dt>Responses this round</dt><dd id="roomResponses">0</dd></div>
+              <div><dt>Room average confidence</dt><dd id="roomAverage">—</dd></div>
+              <div><dt>How often the room was right</dt><dd id="roomAccuracy">—</dd></div>
+              <div><dt>Participants joined</dt><dd id="roomParticipants">0</dd></div>
+            </dl>
+            <p>We all do this — overconfidence is a shared human habit, not a personal flaw.</p>
+            <p id="roomCalibration"></p>
+          </div>
           <p id="roomProgress" class="helper"></p>
           <h3 id="roomQuestion"></h3>
           <p id="roomWaiting" role="status"></p>
@@ -506,15 +570,20 @@
             <button class="btn btn-primary" type="submit">Submit answer</button>
           </form>
           <p id="roomSource" class="hidden notice"></p>
-          <div id="roomGroup" class="hidden">
-            <p>We all do this — overconfidence is a shared human habit, not a personal flaw.</p>
-            <dl class="room-metrics">
-              <div><dt>Participants joined</dt><dd id="roomParticipants">0</dd></div>
-              <div><dt>Responses this round</dt><dd id="roomResponses">0</dd></div>
-              <div><dt>Room average confidence</dt><dd id="roomAverage">—</dd></div>
-              <div><dt>How often the room was right</dt><dd id="roomAccuracy">—</dd></div>
-            </dl>
-            <p id="roomCalibration"></p>
+          <details id="screenSourceDetails" class="presenter-details hidden">
+            <summary>Question source and explanation</summary>
+          </details>
+          <div id="roomGroupDetails" class="hidden">
+            <details id="screenCalibrationDetails" class="presenter-details hidden">
+              <summary>Calibration breakdown</summary>
+              <p id="screenCalibrationEmpty"></p>
+              <div id="screenCalibrationTable" class="table-responsive hidden" tabindex="0" role="region" aria-label="Room calibration table">
+                <table class="cal-table">
+                  <thead><tr><th scope="col">Confidence</th><th scope="col">Responses</th><th scope="col">Average confidence</th><th scope="col">Accuracy</th></tr></thead>
+                  <tbody id="screenBins"></tbody>
+                </table>
+              </div>
+            </details>
             <ul id="roomBins" class="room-bins hidden"></ul>
             <p id="roomOverall"></p>
             <button type="button" id="roomExport" class="btn btn-secondary">Export group results</button>
@@ -529,7 +598,6 @@
               <h2 class="section-title" id="teamsTitle">Teams</h2>
               <p>Record independent forecasts, make assumptions visible, and review the outcome together.</p>
             </div>
-            <button type="button" class="btn btn-secondary" id="teamsExport">Export Team Data (JSON)</button>
           </div>
           <p class="notice">No individual rankings are shown to managers by default — team calibration stays focused on shared assumptions and group accuracy.</p>
           <p class="helper">Use one browser for a shared session. Forecasts are hidden in this view until everyone submits, but are not encrypted or protected from people with access to this browser’s storage.</p>
@@ -563,6 +631,9 @@
               <button type="submit" class="btn btn-primary">Create team decision</button>
             </form>
           </details>
+          <div class="teams-export">
+            <button type="button" class="btn btn-secondary" id="teamsExport">Export Team Data (JSON)</button>
+          </div>
         </section>
         <p id="teamsStatus" role="status" class="helper"></p>
         <p id="teamsError" role="alert" class="storage-error hidden"></p>
@@ -655,11 +726,32 @@
       </div>
       </main>
 
+      <dialog class="ux-dialog" id="commandDialog" role="dialog" aria-modal="true" aria-labelledby="commandTitle">
+        <div class="dialog-header">
+          <h2 id="commandTitle">Command palette</h2>
+          <button class="btn btn-secondary" type="button" data-close-dialog>Close</button>
+        </div>
+        <label for="commandSearch">Search views, decisions, and actions</label>
+        <input id="commandSearch" type="text" role="combobox" aria-autocomplete="list" aria-controls="commandResults" aria-expanded="true" autocomplete="off" autofocus>
+        <ul id="commandResults" class="command-results" role="listbox" aria-label="Commands"></ul>
+        <p class="helper" id="commandStatus" role="status"></p>
+      </dialog>
+      <dialog class="ux-dialog" id="shortcutDialog" role="dialog" aria-modal="true" aria-labelledby="shortcutTitle">
+        <div class="dialog-header">
+          <h2 id="shortcutTitle">Keyboard shortcuts</h2>
+          <button class="btn btn-secondary" type="button" data-close-dialog autofocus>Close</button>
+        </div>
+        <dl class="shortcut-list" id="shortcutList"></dl>
+        <label class="shortcut-setting"><input type="checkbox" id="singleKeyShortcuts" checked> Enable single-key shortcuts</label>
+        <p class="helper">View shortcuts and <kbd>?</kbd> are inactive while you’re editing a field.</p>
+      </dialog>
+
       <!-- Scripts -->
       <script src="js/constants.js"></script>
       <script src="js/store.js"></script>
       <script src="js/analytics.js"></script>
       <script src="js/charts.js"></script>
+      <script src="js/daily.js"></script>
       <script src="js/practice.js"></script>
       <script src="js/question-packs.js"></script>
       <script src="js/room-client.js"></script>
@@ -667,7 +759,9 @@
       <script src="js/rooms.js"></script>
       <script src="js/teams.js"></script>
       <script src="js/teams-ui.js"></script>
+      <script src="js/entry-draft.js"></script>
       <script src="js/ui.js"></script>
+      <script src="js/ux.js"></script>
 
     </div>
   </div>
