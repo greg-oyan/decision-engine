@@ -76,6 +76,7 @@ function initPractice() {
       var result = { id: question.id, probability: Number(probability.value) };
       results.push(result);
       localStorage.setItem(CONSTANTS.practiceKey, JSON.stringify(results));
+      recordPracticeDay();
       renderPractice(result);
       document.getElementById('practiceFeedback').focus();
     } catch {
@@ -85,7 +86,9 @@ function initPractice() {
   document.getElementById('practiceNext').addEventListener('click', function() {
     renderPractice();
     if (!form.classList.contains('hidden')) document.getElementById('practiceQuestion').focus();
-    else status.focus();
+    else if (!document.getElementById('practiceSummary').classList.contains('hidden')) {
+      document.getElementById('practiceSummaryTitle').focus();
+    } else status.focus();
   });
   document.getElementById('exportPractice').addEventListener('click', function() {
     try {
@@ -94,15 +97,21 @@ function initPractice() {
       status.textContent = 'Could not export practice results.';
     }
   });
-  document.getElementById('resetPractice').addEventListener('click', function() {
+  function resetPractice() {
     if (!confirm('Reset your practice results? Your decision journal will stay unchanged.')) return;
     try {
       localStorage.removeItem(CONSTANTS.practiceKey);
       renderPractice();
       status.textContent = 'Practice results reset.';
+      return true;
     } catch {
       status.textContent = 'Could not reset practice results in this browser.';
     }
+  }
+  document.getElementById('resetPractice').addEventListener('click', resetPractice);
+  document.getElementById('practiceRecord').addEventListener('click', recordDecision);
+  document.getElementById('practiceAgain').addEventListener('click', function() {
+    if (resetPractice()) document.getElementById('practiceQuestion').focus();
   });
 }
 
@@ -117,6 +126,7 @@ function renderPractice(answered) {
   form.classList.add('hidden');
   next.classList.add('hidden');
   feedback.classList.add('hidden');
+  document.getElementById('practiceSummary').classList.add('hidden');
 
   var results;
   try {
@@ -128,6 +138,7 @@ function renderPractice(answered) {
   }
   progress.textContent = results.length + ' of ' + practiceQuestions.length + ' answered';
   renderPracticeCalibration(results);
+  if (results.length === practiceQuestions.length) renderPracticeSummary(results);
 
   if (answered) {
     var answeredQuestion = practiceQuestions.find(function(question) { return question.id === answered.id; });
@@ -155,6 +166,26 @@ function renderPractice(answered) {
   form.reset();
   document.getElementById('practiceProbabilityValue').value = '50%';
   form.classList.remove('hidden');
+}
+
+function renderPracticeSummary(results) {
+  var scored = results.map(function(result) {
+    var question = practiceQuestions.find(function(item) { return item.id === result.id; });
+    return { question: question, probability: result.probability,
+      gap: Math.abs(result.probability - (question.yes ? 100 : 0)) };
+  }).sort(function(a, b) { return a.gap - b.gap; });
+  var best = scored[0];
+  var review = scored[scored.length - 1];
+  var closer = scored.filter(function(result) { return result.gap < 50; }).length;
+  function describe(result) {
+    return result.question.prompt + ' You forecast ' + result.probability + '% yes. Answer: ' +
+      (result.question.yes ? 'Yes.' : 'No.');
+  }
+  document.getElementById('practiceStrength').textContent = closer + ' of ' + scored.length +
+    ' forecasts favored the verified outcome. Smallest gap: ' + describe(best);
+  document.getElementById('practiceReview').textContent = review.gap ? 'Largest gap: ' + describe(review) :
+    'No gaps in this pack. Try another session or record a decision.';
+  document.getElementById('practiceSummary').classList.remove('hidden');
 }
 
 function renderPracticeCalibration(results) {

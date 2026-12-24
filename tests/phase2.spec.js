@@ -109,6 +109,7 @@ test('runs an anonymous phone round on a separate big screen and restores the ho
     await expect(phone.getByText(/Answer recorded/)).toBeVisible();
     await page.getByRole('button', { name: 'Reveal', exact: true }).click();
     await expect(screen.locator('#roomAccuracy')).toHaveText('100%');
+    await screen.getByText('Question source and explanation', { exact: true }).click();
     await expect(screen.getByRole('link', { name: 'NASA · Apollo 11' })).toBeVisible();
     await expect(screen.getByText('We all do this', { exact: false })).toBeVisible();
     await noSeriousViolations(page);
