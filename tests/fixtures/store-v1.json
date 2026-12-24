@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "title": "Sample legacy open decision",
+      "claim": "The sample plan ships by the deadline.",
+      "category": "work",
+      "resolveBy": "2031-06-15",
+      "forecastProbability": 56,
+      "forecastConfidence": 63,
+      "assumptions": ["Sample staffing", "Sample inputs", "Sample time estimate"],
+      "counterfactuals": ["Sample delay", "Sample dependency"],
+      "baseRate": { "estimate": 40, "reasoning": "Sample reasoning." },
+      "incentives": { "stakeholders": "Sample stakeholder", "whoBenefitsIfWrong": "Sample team" },
+      "evidenceToChangeMind": "Sample milestone slips.",
+      "id": "df_1760000000000_0001",
+      "createdAt": "2025-10-09T08:53:20.000Z",
+      "updatedAt": "2025-10-09T08:53:20.000Z",
+      "status": "open",
+      "archived": false,
+      "resolution": null
+    },
+    {
+      "title": "Sample legacy resolved decision",
+      "claim": "The sample milestone happens.",
+      "category": "other",
+      "resolveBy": "2025-10-10",
+      "forecastProbability": 51,
+      "forecastConfidence": 50,
+      "assumptions": ["Sample assumption 1", "Sample assumption 2", "Sample assumption 3"],
+      "counterfactuals": ["Sample failure 1", "Sample failure 2"],
+      "baseRate": { "estimate": null, "reasoning": "" },
+      "incentives": { "stakeholders": "Sample stakeholder", "whoBenefitsIfWrong": "Sample team" },
+      "evidenceToChangeMind": "Sample evidence.",
+      "id": "df_1760000000001_0002",
+      "createdAt": "2025-10-09T08:53:20.001Z",
+      "updatedAt": "2025-10-10T08:53:20.001Z",
+      "status": "resolved",
+      "archived": true,
+      "resolution": {
+        "outcome": "occurred",
+        "notes": "Sample resolution notes.",
+        "resolvedAt": "2025-10-10T08:53:20.001Z",
+        "brierScore": 0.2401
+      }
+    }
+  ]
+}

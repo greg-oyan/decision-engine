@@ -6,16 +6,16 @@
   <title>Decision Friction Engine</title>
   <meta name="description" content="Force System 2 thinking. Track your forecast calibration over time.">
   <link rel="stylesheet" href="css/styles.css">
-<link rel="canonical" href="https://github.com/greg-oyan/decision-engine">
+<link rel="canonical" href="https://greg-oyan.github.io/decision-engine/">
 <meta name="author" content="Greg Oyan">
 <meta property="og:title" content="Decision Friction Engine">
 <meta property="og:description" content="Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.">
-<meta property="og:url" content="https://github.com/greg-oyan/decision-engine">
+<meta property="og:url" content="https://greg-oyan.github.io/decision-engine/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Decision Friction Engine">
 <meta name="twitter:description" content="Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Decision Friction Engine","description":"Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.","about":"https://github.com/greg-oyan/decision-engine","creator":{"@type":"Person","@id":"https://greg-oyan.github.io/#person","name":"Greg Oyan","url":"https://greg-oyan.github.io/"},"url":"https://github.com/greg-oyan/decision-engine"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Decision Friction Engine","description":"Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.","about":"https://github.com/greg-oyan/decision-engine","creator":{"@type":"Person","@id":"https://greg-oyan.github.io/#person","name":"Greg Oyan","url":"https://greg-oyan.github.io/"},"url":"https://greg-oyan.github.io/decision-engine/"}</script>
 </head>
 
 <body>
@@ -28,19 +28,52 @@
       </header>
 
       <!-- Tab bar -->
-      <nav class="tab-bar">
+      <nav class="tab-bar" aria-label="Decision views">
         <button class="tab-btn active" data-tab="new-entry">+ New Entry</button>
         <button class="tab-btn" data-tab="entries">My Decisions</button>
         <button class="tab-btn" data-tab="analytics">Analytics</button>
+        <button class="tab-btn" data-tab="practice">Practice</button>
+        <button class="tab-btn" data-tab="live-room">Live Room</button>
+        <button class="tab-btn" data-tab="teams">Teams</button>
       </nav>
+
+      <main>
+      <p id="storageError" class="storage-error hidden" role="alert"></p>
 
       <!-- ========== VIEW: NEW ENTRY ========== -->
       <div id="view-new-entry" class="view">
         <div class="card">
+          <h2 class="section-title">Quick Entry</h2>
+          <form id="quickEntryForm">
+            <div class="form-group">
+              <label for="quickClaim">What will happen</label>
+              <input id="quickClaim" type="text" required maxlength="500" placeholder="A specific outcome you can verify">
+              <span class="field-error" id="quickClaim-error"></span>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="quickProbability">How sure</label>
+                <div class="slider-group">
+                  <input id="quickProbability" type="range" min="0" max="100" value="50" class="slider">
+                  <output id="quickProbabilityValue" for="quickProbability" class="slider-value">50%</output>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="quickResolveBy">By when</label>
+                <input id="quickResolveBy" type="date" required>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" id="goDeeper" class="btn btn-secondary" aria-expanded="false" aria-controls="fullEntryForm">Go deeper</button>
+              <button type="submit" class="btn btn-primary">Save Quick Entry</button>
+            </div>
+          </form>
+        </div>
+        <div id="fullEntryForm" class="card hidden">
 
           <!-- Section 1: The Claim -->
           <div class="form-section">
-            <h3 class="form-section-title">The Claim</h3>
+            <h2 class="form-section-title">The Claim</h2>
 
             <div class="form-group">
               <label for="entryTitle">Title</label>
@@ -79,13 +112,13 @@
 
           <!-- Section 2: Your Forecast -->
           <div class="form-section">
-            <h3 class="form-section-title">Your Forecast</h3>
+            <h2 class="form-section-title">Your Forecast</h2>
 
             <div class="form-group">
-              <label class="label-with-tooltip">
-                Probability this happens
-                <button type="button" class="tooltip-trigger" data-glossary="forecastProbability">?</button>
-              </label>
+              <div class="label-with-tooltip">
+                <label for="forecastProbability">Probability this happens</label>
+                <button type="button" class="tooltip-trigger" data-glossary="forecastProbability" aria-label="About forecast probability">?</button>
+              </div>
               <div class="slider-group">
                 <input type="range" id="forecastProbability" min="0" max="100" value="50" class="slider">
                 <span class="slider-value" id="probValue">50%</span>
@@ -94,10 +127,10 @@
             </div>
 
             <div class="form-group">
-              <label class="label-with-tooltip">
-                Confidence in this estimate
-                <button type="button" class="tooltip-trigger" data-glossary="forecastConfidence">?</button>
-              </label>
+              <div class="label-with-tooltip">
+                <label for="forecastConfidence">Confidence in this estimate</label>
+                <button type="button" class="tooltip-trigger" data-glossary="forecastConfidence" aria-label="About forecast confidence">?</button>
+              </div>
               <div class="slider-group">
                 <input type="range" id="forecastConfidence" min="0" max="100" value="50" class="slider">
                 <span class="slider-value" id="confValue">50%</span>
@@ -108,7 +141,7 @@
 
           <!-- Section 3: Assumptions -->
           <div class="form-section">
-            <h3 class="form-section-title">Assumptions <span class="required-hint">(minimum 3)</span></h3>
+            <h2 class="form-section-title">Assumptions <span class="required-hint">(minimum 3)</span></h2>
             <div id="assumptions">
               <!-- Dynamic rows added by JS -->
             </div>
@@ -118,13 +151,13 @@
 
           <!-- Section 4: Reality Check -->
           <div class="form-section">
-            <h3 class="form-section-title">Reality Check</h3>
+            <h2 class="form-section-title">Reality Check</h2>
 
             <div class="form-group">
-              <label class="label-with-tooltip">
-                Base rate estimate (optional, 0&ndash;100%)
-                <button type="button" class="tooltip-trigger" data-glossary="baseRate">?</button>
-              </label>
+              <div class="label-with-tooltip">
+                <label for="baseRateEstimate">Base rate estimate (optional, 0&ndash;100%)</label>
+                <button type="button" class="tooltip-trigger" data-glossary="baseRate" aria-label="About base rates">?</button>
+              </div>
               <input type="number" id="baseRateEstimate" min="0" max="100" step="1" placeholder="e.g. 30">
             </div>
 
@@ -134,11 +167,11 @@
             </div>
 
             <div class="form-group">
-              <label class="label-with-tooltip">
-                Failure modes / counterfactuals
+              <div class="label-with-tooltip">
+                <strong class="form-label">Failure modes / counterfactuals</strong>
                 <span class="required-hint">(minimum 2)</span>
-                <button type="button" class="tooltip-trigger" data-glossary="counterfactuals">?</button>
-              </label>
+                <button type="button" class="tooltip-trigger" data-glossary="counterfactuals" aria-label="About failure modes">?</button>
+              </div>
             </div>
 
             <div id="counterfactuals">
@@ -150,10 +183,10 @@
 
           <!-- Section 5: Incentives -->
           <div class="form-section">
-            <h3 class="form-section-title label-with-tooltip">
+            <h2 class="form-section-title label-with-tooltip">
               Incentives
-              <button type="button" class="tooltip-trigger" data-glossary="incentives">?</button>
-            </h3>
+              <button type="button" class="tooltip-trigger" data-glossary="incentives" aria-label="About incentives">?</button>
+            </h2>
 
             <div class="form-group">
               <label for="stakeholders">Key stakeholders</label>
@@ -170,7 +203,7 @@
 
           <!-- Section 6: Pre-commitment -->
           <div class="form-section">
-            <h3 class="form-section-title">Pre-commitment</h3>
+            <h2 class="form-section-title">Pre-commitment</h2>
 
             <div class="form-group">
               <label for="evidenceToChangeMind">What evidence would change your mind?</label>
@@ -194,8 +227,28 @@
 
           <!-- List container -->
           <div id="entryListContainer">
+            <div class="data-actions">
+              <button type="button" id="exportData" class="btn btn-secondary">Export data</button>
+              <button type="button" id="importData" class="btn btn-secondary">Import JSON</button>
+              <input type="file" id="importFile" accept=".json,application/json" hidden>
+            </div>
+            <p id="dataStatus" role="status"></p>
+            <section id="dataRecovery" class="card hidden" aria-labelledby="recoveryHeading">
+              <h3 id="recoveryHeading" class="card-title">Recover your journal</h3>
+              <p>The app did not overwrite your unreadable data. Download a copy before you restore or reset.</p>
+              <div class="data-actions">
+                <button type="button" id="restoreBackup" class="btn btn-secondary">Restore from automatic backup</button>
+                <button type="button" id="downloadCorrupted" class="btn btn-secondary">Download raw corrupted data</button>
+                <button type="button" id="resetStore" class="btn btn-secondary">Reset store</button>
+              </div>
+            </section>
             <div class="filters-bar">
+              <div>
+              <label for="searchInput">Search decisions</label>
               <input type="text" id="searchInput" placeholder="Search title or claim..." class="search-input">
+              </div>
+              <div>
+              <label for="categoryFilter">Filter by category</label>
               <select id="categoryFilter">
                 <option value="">All categories</option>
                 <option value="work">Work</option>
@@ -205,12 +258,16 @@
                 <option value="health">Health</option>
                 <option value="other">Other</option>
               </select>
+              </div>
+              <div>
+              <label for="statusFilter">Filter by status</label>
               <select id="statusFilter">
                 <option value="all">Open + Resolved</option>
                 <option value="open">Open only</option>
                 <option value="resolved">Resolved only</option>
                 <option value="archived">Archived</option>
               </select>
+              </div>
             </div>
 
             <div id="entryListContent">
@@ -231,10 +288,32 @@
               </div>
             </div>
 
+            <div id="forecastFormContainer" class="card hidden">
+              <h3 class="card-title">Update forecast</h3>
+              <form id="forecastForm">
+                <div class="form-group">
+                  <label for="updatedProbability">New probability (%)</label>
+                  <input type="number" id="updatedProbability" min="0" max="100" step="1" required>
+                </div>
+                <div class="form-group">
+                  <label for="forecastNote">Rationale (optional)</label>
+                  <textarea id="forecastNote" rows="2" maxlength="500"></textarea>
+                </div>
+                <div class="form-actions">
+                  <button type="button" id="cancelForecast" class="btn btn-secondary">Cancel</button>
+                  <button type="submit" class="btn btn-primary">Save forecast</button>
+                </div>
+              </form>
+            </div>
             <div id="resolveFormContainer" class="hidden">
               <!-- Resolve form injected by JS -->
             </div>
           </div>
+          <details class="sync-options">
+            <summary>Sync &amp; Reminders (Optional)</summary>
+            <p>The journal stays in this browser by default. No account, sync, reminder emails, or paid service is enabled.</p>
+            <label><input type="checkbox" disabled> Enable sync and email reminders (unavailable)</label>
+          </details>
         </div>
 
       </div>
@@ -245,6 +324,10 @@
         <div class="card">
           <h2 class="section-title">Analytics</h2>
 
+          <div id="earlyCalibration" class="notice hidden">
+            <strong>Too early to tell</strong>
+            <p id="earlyCalibrationText"></p>
+          </div>
           <div class="stats-row">
             <div class="stat-card">
               <span class="stat-number" id="statTotal">0</span>
@@ -258,8 +341,9 @@
               <span class="stat-number" id="statAvgBrier">&mdash;</span>
               <span class="stat-label label-with-tooltip">
                 Avg Brier
-                <button type="button" class="tooltip-trigger" data-glossary="brierScore">?</button>
+                <button type="button" class="tooltip-trigger" data-glossary="brierScore" aria-label="About the Brier score">?</button>
               </span>
+              <span class="stat-label" id="statBrierUncertainty"></span>
             </div>
             <div class="stat-card">
               <span class="stat-number" id="statBinaryCount">0</span>
@@ -271,19 +355,20 @@
         <div class="card" id="calibrationChartContainer">
           <h3 class="card-title label-with-tooltip">
             Calibration Chart
-            <button type="button" class="tooltip-trigger" data-glossary="calibration">?</button>
+            <button type="button" class="tooltip-trigger" data-glossary="calibration" aria-label="About calibration">?</button>
           </h3>
-          <div class="chart-container">
-            <canvas id="calibrationChart"></canvas>
+          <p id="calibrationChartStatus" role="status" class="helper"></p>
+          <div class="chart-container hidden">
+            <canvas id="calibrationChart" role="img" aria-label="Forecast calibration chart. The data is also in the Calibration by Bin table below."></canvas>
           </div>
         </div>
 
         <div class="card" id="calibrationTableContainer">
           <h3 class="card-title label-with-tooltip">
             Calibration by Bin
-            <button type="button" class="tooltip-trigger" data-glossary="overconfidenceGap">?</button>
+            <button type="button" class="tooltip-trigger" data-glossary="overconfidenceGap" aria-label="About the overconfidence gap">?</button>
           </h3>
-          <div class="table-responsive">
+          <div class="table-responsive" tabindex="0" role="region" aria-label="Calibration by Bin table">
             <table class="cal-table">
               <thead>
                 <tr>
@@ -292,6 +377,7 @@
                   <th>Avg forecast</th>
                   <th>Hit rate</th>
                   <th>Gap</th>
+                  <th>95% CI</th>
                 </tr>
               </thead>
               <tbody id="calibrationTableBody">
@@ -306,13 +392,281 @@
         </div>
 
       </div>
+      <div id="view-practice" class="view hidden">
+        <div class="card">
+          <h2 class="section-title">Practice</h2>
+          <p>Forecast historical yes/no outcomes before revealing the answer. Practice is stored separately from your decisions.</p>
+          <p id="practiceProgress" class="helper"></p>
+          <form id="practiceForm">
+            <h3 id="practiceQuestion" class="card-title" tabindex="-1"></h3>
+            <div class="form-group">
+              <label for="practiceProbability">Probability the answer is yes</label>
+              <div class="slider-group">
+                <input type="range" id="practiceProbability" min="0" max="100" value="50" class="slider">
+                <output id="practiceProbabilityValue" for="practiceProbability" class="slider-value">50%</output>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit practice forecast</button>
+          </form>
+          <div id="practiceFeedback" class="notice hidden" tabindex="-1"></div>
+          <p id="practiceStatus" role="status" tabindex="-1"></p>
+          <button type="button" id="practiceNext" class="btn btn-secondary hidden">Next question</button>
+        </div>
+        <div class="card">
+          <h3>Practice Calibration</h3>
+          <p id="practiceAverage"></p>
+          <div class="table-responsive" tabindex="0" role="region" aria-label="Practice calibration table">
+            <table class="cal-table">
+              <thead><tr><th>Bin</th><th>Count</th><th>Avg forecast</th><th>Hit rate</th><th>95% CI</th></tr></thead>
+              <tbody id="practiceBins"></tbody>
+            </table>
+          </div>
+          <div class="data-actions">
+            <button type="button" id="exportPractice" class="btn btn-secondary">Export practice</button>
+            <button type="button" id="resetPractice" class="btn btn-secondary">Reset practice</button>
+          </div>
+        </div>
+      </div>
+      <div id="view-live-room" class="view hidden">
+        <section class="card" id="roomSetup" aria-labelledby="roomTitle">
+          <h2 id="roomTitle" class="section-title">Live Room</h2>
+          <p>Compare how sure we felt with how often we were right. Phones join without accounts; only group results are shown.</p>
+          <p class="helper">Live rooms are off by default. Self-host with <code>npm run room-server</code>, then enter its address below.</p>
+          <div class="form-group">
+            <label for="roomServer">Room server URL</label>
+            <input id="roomServer" type="text" inputmode="url" placeholder="ws://127.0.0.1:8787" spellcheck="false" maxlength="256">
+          </div>
+          <div class="room-columns">
+            <form id="roomOpen">
+              <h3>Host a room</h3>
+              <div class="form-group">
+                <label for="roomPack">Question pack</label>
+                <select id="roomPack"></select>
+                <p id="roomPreviewStatus" class="helper" role="status"></p>
+              </div>
+              <button class="btn btn-primary" type="submit">Open Room</button>
+            </form>
+            <form id="roomJoin">
+              <h3>Join a room</h3>
+              <div class="form-group">
+                <label for="roomCodeInput">Room code</label>
+                <input id="roomCodeInput" type="text" autocomplete="off" maxlength="8" required>
+              </div>
+              <button class="btn btn-secondary" type="submit">Join Room</button>
+            </form>
+          </div>
+        </section>
+        <p id="roomStatus" class="helper" role="status"></p>
+        <p id="roomError" class="storage-error hidden" role="alert"></p>
+        <section class="card hidden" id="roomHost" aria-labelledby="roomHostTitle">
+          <h2 id="roomHostTitle" class="section-title">Host controls</h2>
+          <div class="room-columns">
+            <div>
+              <p>Room code: <strong id="roomCodeDisplay"></strong></p>
+              <p id="roomShareHint">Scan the code on a phone or share the join link.</p>
+              <div class="form-group" id="roomJoinLinkField">
+                <label for="roomJoinLink">Join link</label>
+                <input type="text" readonly id="roomJoinLink">
+              </div>
+              <div class="room-actions">
+                <button class="btn btn-secondary" type="button" id="roomCopy">Copy join link</button>
+                <a class="btn btn-secondary" id="roomScreenLink" target="_blank" rel="noopener">Open Big Screen</a>
+              </div>
+            </div>
+            <div id="roomQr" class="room-qr" role="img" aria-label="QR code for the join link"></div>
+          </div>
+          <div class="room-actions" id="roomControls">
+            <button class="btn btn-primary" type="button" data-room-action="reveal">Reveal</button>
+            <button class="btn btn-secondary" type="button" data-room-action="next">Next</button>
+            <button class="btn btn-secondary" type="button" data-room-action="pause">Pause</button>
+            <button class="btn btn-secondary" type="button" data-room-action="hide">Hide</button>
+            <button class="btn btn-secondary" type="button" data-room-action="reset">Reset</button>
+          </div>
+        </section>
+        <section class="card hidden" id="roomRound" aria-labelledby="roomRoundTitle">
+          <h2 id="roomRoundTitle" class="section-title">Big Screen</h2>
+          <p id="roomProgress" class="helper"></p>
+          <h3 id="roomQuestion"></h3>
+          <p id="roomWaiting" role="status"></p>
+          <form id="roomAnswer" class="hidden">
+            <fieldset class="form-group">
+              <legend>Answer</legend>
+              <div class="room-actions">
+                <label><input type="radio" name="roomAnswer" value="yes" required> Yes</label>
+                <label><input type="radio" name="roomAnswer" value="no" required> No</label>
+              </div>
+            </fieldset>
+            <div class="form-group">
+              <label for="roomConfidence">Confidence in your answer</label>
+              <div class="slider-group">
+                <input type="range" id="roomConfidence" min="50" max="100" value="50" class="slider">
+                <output id="roomConfidenceValue" for="roomConfidence" class="slider-value">50%</output>
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Submit answer</button>
+          </form>
+          <p id="roomSource" class="hidden notice"></p>
+          <div id="roomGroup" class="hidden">
+            <p>We all do this — overconfidence is a shared human habit, not a personal flaw.</p>
+            <dl class="room-metrics">
+              <div><dt>Participants joined</dt><dd id="roomParticipants">0</dd></div>
+              <div><dt>Responses this round</dt><dd id="roomResponses">0</dd></div>
+              <div><dt>Room average confidence</dt><dd id="roomAverage">—</dd></div>
+              <div><dt>How often the room was right</dt><dd id="roomAccuracy">—</dd></div>
+            </dl>
+            <p id="roomCalibration"></p>
+            <ul id="roomBins" class="room-bins hidden"></ul>
+            <p id="roomOverall"></p>
+            <button type="button" id="roomExport" class="btn btn-secondary">Export group results</button>
+          </div>
+        </section>
+        <button type="button" id="roomLeave" class="btn btn-secondary hidden">Leave room</button>
+      </div>
+      <div id="view-teams" class="view hidden">
+        <section class="card" aria-labelledby="teamsTitle">
+          <div class="teams-intro">
+            <div>
+              <h2 class="section-title" id="teamsTitle">Teams</h2>
+              <p>Record independent forecasts, make assumptions visible, and review the outcome together.</p>
+            </div>
+            <button type="button" class="btn btn-secondary" id="teamsExport">Export Team Data (JSON)</button>
+          </div>
+          <p class="notice">No individual rankings are shown to managers by default — team calibration stays focused on shared assumptions and group accuracy.</p>
+          <p class="helper">Use one browser for a shared session. Forecasts are hidden in this view until everyone submits, but are not encrypted or protected from people with access to this browser’s storage.</p>
+          <div class="form-group hidden" id="teamsPicker">
+            <label for="teamsDecisionSelect">Team decision</label>
+            <select id="teamsDecisionSelect"></select>
+          </div>
+          <p id="teamsEmpty" class="helper">No team decisions yet. Create one to start forecasting.</p>
+          <details id="teamsNewDecision" open>
+            <summary>New team decision</summary>
+            <form id="teamsCreate" class="teams-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="teamTitle">Team decision title</label>
+                  <input id="teamTitle" name="title" type="text" maxlength="200" required>
+                </div>
+                <div class="form-group">
+                  <label for="teamResolveBy">Resolution date</label>
+                  <input id="teamResolveBy" name="resolveBy" type="date" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="teamClaim">Measurable claim</label>
+                <textarea id="teamClaim" name="claim" maxlength="500" required></textarea>
+              </div>
+              <div class="form-group">
+                <label for="teamMembers">Team members</label>
+                <input id="teamMembers" name="members" type="text" maxlength="4100" required aria-describedby="teamMembersHint">
+                <p id="teamMembersHint" class="helper">Use at least two distinct labels, separated by commas.</p>
+              </div>
+              <button type="submit" class="btn btn-primary">Create team decision</button>
+            </form>
+          </details>
+        </section>
+        <p id="teamsStatus" role="status" class="helper"></p>
+        <p id="teamsError" role="alert" class="storage-error hidden"></p>
+        <div id="teamsWorkspace" class="hidden">
+          <section class="card" aria-labelledby="teamsDecisionTitle">
+            <h3 class="section-title" id="teamsDecisionTitle" tabindex="-1"></h3>
+            <p id="teamsClaim" class="teams-copy"></p>
+            <p class="helper">Resolution date: <time id="teamsDue"></time></p>
+            <div class="teams-forecast">
+              <div>
+                <h4>Forecast participation</h4>
+                <p id="teamsProgress"></p>
+                <ul id="teamsRoster" class="teams-roster"></ul>
+              </div>
+              <div>
+                <form id="teamsSubmit">
+                  <h4>Private forecast</h4>
+                  <p class="helper">Select your own label. Your note stays out of the team view and export.</p>
+                  <div class="form-group">
+                    <label for="teamsMember">Roster member</label>
+                    <select id="teamsMember" name="member" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="teamsProbability">Forecast probability (0–100%)</label>
+                    <input id="teamsProbability" name="probability" type="number" min="0" max="100" step="1" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="teamsPrivateNote">Private note (optional)</label>
+                    <textarea id="teamsPrivateNote" name="note" maxlength="1000"></textarea>
+                  </div>
+                  <button type="submit" class="btn btn-primary">Submit private forecast</button>
+                </form>
+                <section id="teamsGroup" class="hidden" aria-labelledby="teamsGroupTitle">
+                  <h4 id="teamsGroupTitle">Group forecast</h4>
+                  <dl class="teams-metrics">
+                    <div><dt>Mean probability</dt><dd id="teamsMean"></dd></div>
+                    <div><dt>Median probability</dt><dd id="teamsMedian"></dd></div>
+                    <div><dt>Min–max spread</dt><dd id="teamsSpread"></dd></div>
+                  </dl>
+                  <p class="helper">Anonymized forecasts, sorted low to high:</p>
+                  <ul id="teamsAnonymousForecasts" class="teams-forecasts" aria-label="Anonymized forecasts"></ul>
+                </section>
+              </div>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="teamsAssumptionsTitle">
+            <h3 class="section-title" id="teamsAssumptionsTitle">Shared assumptions</h3>
+            <p id="teamsNoAssumptions" class="helper">No shared assumptions yet.</p>
+            <ul id="teamsAssumptions" class="teams-assumption-list"></ul>
+            <form id="teamsAddAssumption">
+              <div class="form-group">
+                <label for="teamsAssumptionText">New shared assumption</label>
+                <input id="teamsAssumptionText" name="assumption" type="text" maxlength="300" required>
+              </div>
+              <button type="submit" class="btn btn-secondary">Add assumption</button>
+            </form>
+          </section>
+          <section class="card" aria-labelledby="teamsReviewTitle">
+            <h3 class="section-title" id="teamsReviewTitle" tabindex="-1">Resolution review</h3>
+            <p id="teamsReviewWaiting" class="helper">The review opens once every roster member has submitted.</p>
+            <form id="teamsResolve" class="hidden">
+              <p>Before saving, mark each shared assumption Held or Broke in the list above.</p>
+              <div class="form-group">
+                <label for="teamsOutcome">Actual outcome</label>
+                <select id="teamsOutcome" name="outcome" required>
+                  <option value="">Choose an outcome</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                  <option value="ambiguous">Ambiguous</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="teamsReviewNote">Shared resolution review note</label>
+                <textarea id="teamsReviewNote" name="note" maxlength="1500" required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">Save resolution review</button>
+            </form>
+            <div id="teamsResolved" class="hidden">
+              <dl class="teams-metrics">
+                <div><dt>Team mean forecast</dt><dd id="teamsReviewMean"></dd></div>
+                <div><dt>Actual outcome</dt><dd id="teamsActual"></dd></div>
+                <div><dt>Team Brier score</dt><dd id="teamsBrier"></dd></div>
+              </dl>
+              <p id="teamsCalibration"></p>
+              <h4>Shared review note</h4>
+              <p id="teamsRecordedReview" class="teams-copy"></p>
+            </div>
+          </section>
+        </div>
+      </div>
+      </main>
 
       <!-- Scripts -->
-      <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
       <script src="js/constants.js"></script>
       <script src="js/store.js"></script>
       <script src="js/analytics.js"></script>
       <script src="js/charts.js"></script>
+      <script src="js/practice.js"></script>
+      <script src="js/question-packs.js"></script>
+      <script src="js/room-client.js"></script>
+      <script src="js/qr.js"></script>
+      <script src="js/rooms.js"></script>
+      <script src="js/teams.js"></script>
+      <script src="js/teams-ui.js"></script>
       <script src="js/ui.js"></script>
 
     </div>

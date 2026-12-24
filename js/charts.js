@@ -4,6 +4,23 @@
  */
 
 var calibrationChart = null;
+var chartUnavailable = false;
+var pendingCalibrationBins = null;
+
+function loadCalibrationChart() {
+  var script = document.createElement('script');
+  script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+  script.addEventListener('load', finish);
+  script.addEventListener('error', finish);
+  document.head.appendChild(script);
+
+  function finish() {
+    chartUnavailable = typeof Chart === 'undefined';
+    if (pendingCalibrationBins && document.getElementById('calibrationChartContainer').getClientRects().length) {
+      updateCalibrationChart(pendingCalibrationBins);
+    }
+  }
+}
 
 /**
  * Render or update the calibration chart.
@@ -14,13 +31,18 @@ function updateCalibrationChart(bins) {
   if (!ctx) return;
 
   // Graceful degradation
+  var status = document.getElementById('calibrationChartStatus');
   if (typeof Chart === 'undefined') {
-    var fallback = ctx.parentElement;
-    if (fallback) {
-      fallback.innerHTML = '<p class="chart-fallback">Chart library unavailable. Use the calibration table below.</p>';
-    }
+    pendingCalibrationBins = bins;
+    status.textContent = chartUnavailable
+      ? 'Chart unavailable — the chart library could not load. Use the calibration table below.'
+      : 'Loading chart… The calibration table is available below.';
     return;
   }
+
+  pendingCalibrationBins = null;
+  status.textContent = '';
+  ctx.parentElement.classList.remove('hidden');
 
   var binsWithData = bins.filter(function(b) { return b.count > 0; });
   if (binsWithData.length === 0) {
