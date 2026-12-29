@@ -3,10 +3,22 @@ const { AxeBuilder } = require('@axe-core/playwright');
 const { readFile } = require('node:fs/promises');
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  const showsHints = viewport.width >= 768;
+  const optionName = (label, key) => showsHints ? `${label} ${key}` : label;
   test.describe(`UX controls at ${viewport.width}px`, () => {
     test.use({ viewport, isMobile: viewport.width === 390, hasTouch: viewport.width === 390 });
     test.beforeEach(async ({ page }) => {
       await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+    });
+
+    test('keeps only Search in the header and puts settings in the footer', async ({ page }) => {
+      await page.goto('/');
+      const buttons = page.locator('header').getByRole('button');
+      await expect(buttons).toHaveCount(1);
+      await expect(buttons.first()).toHaveAccessibleName('Search');
+      const footer = page.getByRole('contentinfo');
+      await expect(footer.getByRole('button', { name: 'Dark mode' })).toBeVisible();
+      await expect(footer.getByRole('button', { name: 'Keyboard shortcuts' })).toBeVisible();
     });
 
     test('follows the system theme until an explicit choice is made', async ({ page }) => {
@@ -40,7 +52,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.keyboard.press('Enter');
       await expect(main).toBeFocused();
       await page.keyboard.press('?');
-      await expect(sheet.getByText('Go to Teams')).toBeVisible();
+      await expect(sheet).toBeVisible();
+      if (showsHints) await expect(sheet.getByText('Go to Teams')).toBeVisible();
+      else await expect(sheet.getByText('Go to Teams')).toBeHidden();
       await page.keyboard.press('Escape');
       await expect(main).toBeFocused();
       await page.keyboard.press('6');
@@ -79,18 +93,18 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await date.fill(await date.getAttribute('min'));
       await page.getByRole('button', { name: 'Save Quick Entry' }).click();
 
-      const trigger = page.getByRole('button', { name: 'Commands' });
+      const trigger = page.getByRole('button', { name: 'Search', exact: true });
       const dialog = page.getByRole('dialog', { name: 'Command palette' });
       const search = dialog.getByRole('combobox');
       const close = dialog.getByRole('button', { name: 'Close' });
       await trigger.focus();
       await page.keyboard.press('Control+k');
       await expect(search).toBeFocused();
-      await expect(dialog.getByRole('option', { name: 'New Entry 1' })).toHaveAttribute('aria-selected', 'true');
+      await expect(dialog.getByRole('option', { name: optionName('New Entry', '1'), exact: true })).toHaveAttribute('aria-selected', 'true');
       await search.press('ArrowDown');
-      await expect(dialog.getByRole('option', { name: 'My Decisions 2' })).toHaveAttribute('aria-selected', 'true');
+      await expect(dialog.getByRole('option', { name: optionName('My Decisions', '2'), exact: true })).toHaveAttribute('aria-selected', 'true');
       await search.press('ArrowUp');
-      await expect(dialog.getByRole('option', { name: 'New Entry 1' })).toHaveAttribute('aria-selected', 'true');
+      await expect(dialog.getByRole('option', { name: optionName('New Entry', '1'), exact: true })).toHaveAttribute('aria-selected', 'true');
       await page.keyboard.press('Tab');
       await expect(close).toBeFocused();
       await page.keyboard.press('Shift+Tab');
@@ -134,10 +148,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     test('keeps commands usable when the journal cannot be read', async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem('dfEngine', '{unreadable'));
       await page.goto('/');
-      await page.getByRole('button', { name: 'Commands' }).click();
+      await page.getByRole('button', { name: 'Search', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Command palette' });
       await expect(dialog.getByRole('status')).toContainText('Saved decisions are unavailable.');
-      await dialog.getByRole('option', { name: 'Practice 4' }).click();
+      await dialog.getByRole('option', { name: optionName('Practice', '4'), exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Practice', exact: true })).toBeVisible();
     });
 
@@ -150,7 +164,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
           await button.click();
           await expectAccessible(page, await button.innerText(), viewport.width);
         }
-        await page.getByRole('button', { name: 'Commands' }).click();
+        await page.getByRole('button', { name: 'Search', exact: true }).click();
         await expectAccessible(page, 'Command palette', viewport.width);
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
@@ -167,6 +181,40 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         })).toBeLessThan(0.001);
       });
     }
+  });
+}
+
+for (const { width, hasTouch, showsHints } of [
+  { width: 767, hasTouch: false, showsHints: false },
+  { width: 768, hasTouch: false, showsHints: true },
+  { width: 1024, hasTouch: true, showsHints: false },
+]) {
+  test.describe(`Shortcut hints at ${width}px with touch ${hasTouch ? 'on' : 'off'}`, () => {
+    test.use({ viewport: { width, height: 900 }, hasTouch });
+
+    test('shows keyboard hints only for wide pointer-and-hover layouts', async ({ page }) => {
+      await page.goto('/');
+      const search = page.getByRole('button', { name: 'Search', exact: true });
+      const help = page.getByRole('button', { name: 'Keyboard shortcuts' });
+      if (showsHints) {
+        await expect(search).toHaveAttribute('title', 'Search (Ctrl+K or Cmd+K)');
+        await expect(search).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K');
+        await expect(help).toHaveAttribute('aria-keyshortcuts', '?');
+      } else {
+        await expect(search).not.toHaveAttribute('title');
+        await expect(search).not.toHaveAttribute('aria-keyshortcuts');
+        await expect(help).not.toHaveAttribute('aria-keyshortcuts');
+      }
+      await search.click();
+      const menuHint = page.locator('#commandResults kbd').first();
+      if (showsHints) await expect(menuHint).toBeVisible();
+      else await expect(menuHint).toBeHidden();
+      await page.keyboard.press('Escape');
+      await help.click();
+      const helpHints = page.locator('#shortcutDialog kbd');
+      if (showsHints) await expect(helpHints.first()).toBeVisible();
+      else await expect(page.locator('#shortcutDialog kbd:visible')).toHaveCount(0);
+    });
   });
 }
 
