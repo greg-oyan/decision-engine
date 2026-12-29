@@ -49,10 +49,24 @@ document.addEventListener('DOMContentLoaded', function initUx() {
     setTheme(theme);
   }
 
-  const commandKey = document.getElementById('commandKey');
-  if (/Mac|iPhone|iPad/.test(navigator.platform)) commandKey.textContent = '⌘K';
-  document.getElementById('openCommands').addEventListener('click', () => open(palette));
-  document.getElementById('openShortcuts').addEventListener('click', () => open(shortcuts));
+  const searchButton = document.getElementById('openCommands');
+  const shortcutButton = document.getElementById('openShortcuts');
+  const hideHints = matchMedia('(width < 768px), (hover: none), (pointer: coarse)');
+  function updateShortcutHints() {
+    if (hideHints.matches) {
+      searchButton.removeAttribute('title');
+      searchButton.removeAttribute('aria-keyshortcuts');
+      shortcutButton.removeAttribute('aria-keyshortcuts');
+    } else {
+      searchButton.title = 'Search (Ctrl+K or Cmd+K)';
+      searchButton.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
+      shortcutButton.setAttribute('aria-keyshortcuts', '?');
+    }
+  }
+  updateShortcutHints();
+  hideHints.addEventListener('change', updateShortcutHints);
+  searchButton.addEventListener('click', () => open(palette));
+  shortcutButton.addEventListener('click', () => open(shortcuts));
   try { singleKeys.checked = localStorage.getItem('dfe_single_keys') !== 'off'; } catch {}
   singleKeys.addEventListener('change', () => {
     try { localStorage.setItem('dfe_single_keys', singleKeys.checked ? 'on' : 'off'); } catch {}

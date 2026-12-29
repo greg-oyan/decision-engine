@@ -32,13 +32,17 @@
     <div class="container">
 
       <header>
-        <h1>Decision Friction Engine</h1><small style="display:block;font:12px/1.5 system-ui;margin:4px 0">Built by <a href="https://greg-oyan.github.io/" style="color:inherit">Greg Oyan</a></small><details><summary>About this project</summary><p>Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.</p></details>
-        <p class="subtitle">Force System 2. Track calibration.</p>
-        <div class="header-tools">
-          <button class="btn btn-secondary" type="button" id="openCommands" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">Commands <kbd id="commandKey" aria-hidden="true">Ctrl K</kbd></button>
-          <button class="btn btn-secondary" type="button" id="openShortcuts" aria-label="Keyboard shortcuts" aria-haspopup="dialog" aria-keyshortcuts="?">?</button>
-          <button class="btn btn-secondary" type="button" id="themeToggle" aria-pressed="false">Dark mode</button>
+        <div class="header-title">
+          <h1>Decision Friction Engine</h1>
+          <button class="search-button" type="button" id="openCommands" aria-label="Search" aria-haspopup="dialog">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="10.5" cy="10.5" r="6.5"/>
+              <path d="m16 16 4 4"/>
+            </svg>
+          </button>
         </div>
+        <small style="display:block;font:12px/1.5 system-ui;margin:4px 0">Built by <a href="https://greg-oyan.github.io/" style="color:inherit">Greg Oyan</a></small><details><summary>About this project</summary><p>Greg Oyan built a decision journal that records a measurable prediction, probability, assumptions and resolution date, then tracks forecast calibration.</p></details>
+        <p class="subtitle">Force System 2. Track calibration.</p>
       </header>
 
       <!-- Tab bar -->
@@ -726,6 +730,11 @@
       </div>
       </main>
 
+      <footer class="footer-tools">
+        <button class="btn btn-secondary" type="button" id="themeToggle" aria-pressed="false">Dark mode</button>
+        <button class="btn btn-secondary" type="button" id="openShortcuts" aria-haspopup="dialog">Keyboard shortcuts</button>
+      </footer>
+
       <dialog class="ux-dialog" id="commandDialog" role="dialog" aria-modal="true" aria-labelledby="commandTitle">
         <div class="dialog-header">
           <h2 id="commandTitle">Command palette</h2>
@@ -743,7 +752,7 @@
         </div>
         <dl class="shortcut-list" id="shortcutList"></dl>
         <label class="shortcut-setting"><input type="checkbox" id="singleKeyShortcuts" checked> Enable single-key shortcuts</label>
-        <p class="helper">View shortcuts and <kbd>?</kbd> are inactive while you’re editing a field.</p>
+        <p class="helper shortcut-hint">View shortcuts and <kbd>?</kbd> are inactive while you’re editing a field.</p>
       </dialog>
 
       <!-- Scripts -->

@@ -95,7 +95,34 @@ header h1 {
   letter-spacing: -0.02em;
 }
 
-.header-tools { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md); }
+.header-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.search-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.search-button:hover { background: var(--accent-soft); color: var(--accent-hover); }
+
+.footer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
 
 .skip-link {
   position: fixed;
@@ -737,6 +764,10 @@ kbd {
 .shortcut-list dd { margin: 0; }
 
 .shortcut-setting { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; }
+
+@media (width < 768px), (hover: none), (pointer: coarse) {
+  .command-results kbd, .shortcut-list, .shortcut-hint { display: none; }
+}
 
 @media (max-width: 720px) {
   button, a.btn, summary, #screenJoinLink { min-height: 44px; min-width: 44px; }
