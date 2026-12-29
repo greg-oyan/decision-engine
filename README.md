@@ -1,66 +1,39 @@
 # Decision Friction Engine
 
-Created by [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff)
+Decision Friction Engine records what you expect to happen, how sure you are, and when you'll find out. Later it shows how often you were right.
 
-**Force System 2 thinking. Track your forecast calibration over time.**
+**Live:** <https://greg-oyan.github.io/decision-engine/>
 
-Most bad decisions aren't made — they're slid into. This app adds deliberate friction to consequential decisions: before you commit, it makes you state a measurable claim, assign a probability, name your assumptions, and set a resolution date. Then it scores you against reality.
+![Decision Friction Engine showing the Quick Entry form](docs/screenshot.png)
 
-Over time, the analytics view answers the question almost nobody can answer about themselves: **when you say you're 80% sure, how often are you actually right?**
+## What it does
 
-## Why this exists
+- Record a prediction, probability, and resolution date. Use the full form to capture assumptions.
+- Log what happened, then compare your stated probabilities with actual outcomes.
+- Practice on sourced questions without mixing practice results into your journal.
+- Run a team decision session in one browser and collect forecasts before revealing the group result.
 
-Forecast calibration is one of the most learnable and least practiced skills in decision-making. The research (Tetlock's superforecasting work, Kahneman's System 1/System 2 framing) is clear that people improve when they make explicit probabilistic claims and confront the outcomes. Almost no one has a tool that makes that loop a habit. This is that tool — deliberately simple, no account, no backend.
+**Why it matters:** most people never learn whether their "80% sure" is right 80% of the time. Writing the number down first makes it possible to find out and get better.
 
-## Features
+## Status
 
-- **New Entry** — structure a decision as a measurable claim with a probability, confidence rationale, and resolution date
-- **My Decisions** — open ledger of pending and resolved claims
-- **Analytics** — calibration tracking: stated confidence vs. realized outcomes
-- Single-page vanilla JavaScript app, no build step, data stored locally
+The public app supports the decision journal, calibration, Practice with eight sourced questions, and single-browser Teams. Live Rooms are off by default and require a [separate room server](docs/LIVE_ROOMS.md). The journal does not sync across devices, and email reminders are not enabled.
 
-## Running it
+## Run it locally
 
-Open `index.html` in a browser. That's it.
-
-## Built with
-
-Vanilla HTML/CSS/JS, built with AI coding tools as part of a broader exploration of decision quality and judgment under uncertainty.
-
-## Who it's for
-
-People who want to record what they expect to happen before a decision and compare those forecasts with what actually happened.
-
-![My Decisions view with an empty journal, filters, and the Export data button](screenshots/my-decisions-390.png)
-
-## Testing & CI
-
-To serve the app locally, run `python3 -m http.server 8080` and open <http://localhost:8080/>.
-For the checks, use Node.js 24 and Python 3:
+With Git and Python 3:
 
 ```sh
-npm ci
-npx playwright install --with-deps chromium
-npm run lint
-npm run test:unit
-npm run build
-npm test
-npm run audit:prod
+git clone https://github.com/greg-oyan/decision-engine
+cd decision-engine
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-GitHub Actions runs these checks on pull requests and pushes to `master`. The build copies the static app into `dist/`; no transpilation or bundling is needed.
+Open <http://127.0.0.1:8000/> in your browser. No build is needed to run the app.
 
-## Limits
+## Limits, credits, and license
 
-- Decisions stay in this browser and are tied to this site's address. Clearing site data removes both the journal and its automatic browser backup. Use **My Decisions → Export data** to keep a JSON copy somewhere private. **Import JSON** merges entries without replacing existing decision IDs.
-- The chart library loads from a CDN. If it cannot load, the app still works when the page is available, and the calibration table remains available.
-- Calibration is based on your resolved binary forecasts. The table shows 95% Wilson intervals; the chart appears after five such resolutions. Small samples are inconclusive. Practice forecasts are separate from your decision journal.
-- Sync and email reminders are off. See [optional deployment design and costs](docs/SYNC_AND_REMINDERS.md).
-
-## Optional live rooms
-
-Host an anonymous calibration exercise for a group: participants join on phones by QR code, and the big screen compares room confidence with actual accuracy. Rooms are off by default and do not need an account or a paid service. See [local setup, deployment options and limits](docs/LIVE_ROOMS.md) and the [reusable room-client API](docs/ROOM_CLIENT_API.md). Run `npm run test:load` to measure a 300-phone room.
-
-## Team decisions
-
-The **Teams** tab supports a facilitated session on one trusted browser. Collect forecasts before displaying group probabilities, keep a shared assumption list, and review the outcome without individual rankings. See the [team workflow, export options, and privacy limits](docs/TEAMS.md).
+- The journal stays in this browser. Export a JSON backup before clearing site data.
+- Calibration uses resolved yes-or-no forecasts. A small sample cannot tell you much about your calibration.
+- Created by [Greg Oyan](https://greg-oyan.github.io/). See the [citation file](CITATION.cff). No project-wide software license is specified.
+- See the [project reference](docs/README_REFERENCE.md) for more about the design, testing, and optional deployment.
