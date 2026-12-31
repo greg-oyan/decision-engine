@@ -10,7 +10,7 @@
       let choice;
       try { choice = localStorage.getItem('dfe_theme'); } catch {}
       document.documentElement.dataset.theme = ['light', 'dark'].includes(choice)
-        ? choice : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        ? choice : 'light';
     })();
   </script>
   <link rel="stylesheet" href="css/styles.css">
@@ -51,7 +51,7 @@
         <button class="tab-btn" data-tab="entries">My Decisions</button>
         <button class="tab-btn" data-tab="analytics">Analytics</button>
         <button class="tab-btn" data-tab="practice">Practice</button>
-        <button class="tab-btn" data-tab="live-room">Live Room</button>
+        <button class="tab-btn" data-tab="live-room" hidden>Live Room</button>
         <button class="tab-btn" data-tab="teams">Teams</button>
       </nav>
 
@@ -60,16 +60,22 @@
 
       <!-- ========== VIEW: NEW ENTRY ========== -->
       <div id="view-new-entry" class="view">
-        <div class="card">
-          <h2 class="section-title">Quick Entry</h2>
-          <p class="daily-activity" role="status"><span></span><span></span></p>
+        <div class="entry-mode" role="group" aria-label="How to record this decision">
+          <button type="button" id="goDeeper" aria-pressed="true"><strong>Think it through</strong><span>Name the assumptions and how it could fail</span></button>
+          <button type="button" id="quickMode" aria-pressed="false"><strong>Quick log</strong><span>One line, one number, one date</span></button>
+        </div>
+        <details class="entry-examples">
+          <summary>New here? Load an example</summary>
           <div class="entry-samples" role="group" aria-label="Try a sample decision">
-            <button type="button" class="btn btn-secondary" data-entry-sample="feature">Sample: Ship a feature</button>
-            <button type="button" class="btn btn-secondary" data-entry-sample="contractor">Sample: Hire a contractor</button>
-            <button type="button" class="btn btn-secondary" data-entry-sample="study">Sample: Study goal</button>
+            <button type="button" class="btn btn-secondary" data-entry-sample="feature">Ship a feature</button>
+            <button type="button" class="btn btn-secondary" data-entry-sample="contractor">Hire a contractor</button>
+            <button type="button" class="btn btn-secondary" data-entry-sample="study">Study goal</button>
           </div>
           <p class="helper">Loading a sample replaces the current draft.</p>
-          <p id="entrySampleStatus" class="helper" role="status"></p>
+        </details>
+        <p id="entrySampleStatus" class="helper" role="status"></p>
+        <div class="card hidden" id="quickEntryCard">
+          <h2 class="section-title">Quick log</h2>
           <form id="quickEntryForm">
             <div class="form-group">
               <label for="quickClaim">What will happen</label>
@@ -90,8 +96,7 @@
               </div>
             </div>
             <div class="form-actions">
-              <button type="button" id="goDeeper" class="btn btn-secondary" aria-expanded="false" aria-controls="fullEntryForm">Go deeper</button>
-              <button type="submit" class="btn btn-primary">Save Quick Entry</button>
+              <button type="submit" class="btn btn-primary">Save quick log</button>
             </div>
             <div class="draft-controls" id="entryDraftControls">
               <p id="entryDraftStatus" class="helper" role="status">Not saved yet</p>
@@ -99,7 +104,7 @@
             </div>
           </form>
         </div>
-        <div id="fullEntryForm" class="card hidden">
+        <div id="fullEntryForm" class="card">
 
           <!-- Section 1: The Claim -->
           <div class="form-section">
@@ -188,7 +193,8 @@
                 <label for="baseRateEstimate">Base rate estimate (optional, 0&ndash;100%)</label>
                 <button type="button" class="tooltip-trigger" data-glossary="baseRate" aria-label="About base rates">?</button>
               </div>
-              <input type="number" id="baseRateEstimate" min="0" max="100" step="1" placeholder="e.g. 30">
+              <input type="number" id="baseRateEstimate" min="0" max="100" step="1" placeholder="How often does this kind of thing work out? e.g. 30">
+              <p id="baseRateGap" class="base-rate-gap hidden" role="status"></p>
             </div>
 
             <div class="form-group">
@@ -432,8 +438,9 @@
       <div id="view-practice" class="view hidden">
         <div class="card">
           <h2 class="section-title">Practice</h2>
-          <p>Forecast historical yes/no outcomes before revealing the answer. Practice is stored separately from your decisions.</p>
-          <p class="daily-activity" role="status"><span></span><span></span></p>
+          <p>Say how sure you are, then see the answer. Do enough of these and you find out what your “90% sure” is really worth.</p>
+          <div id="practicePacks" class="practice-packs" role="group" aria-label="Question set"></div>
+          <p id="practicePackDescription" class="helper"></p>
           <p id="practiceProgress" class="helper"></p>
           <form id="practiceForm">
             <h3 id="practiceQuestion" class="card-title" tabindex="-1"></h3>
@@ -444,7 +451,7 @@
                 <output id="practiceProbabilityValue" for="practiceProbability" class="slider-value">50%</output>
               </div>
             </div>
-            <button type="submit" class="btn btn-primary">Submit practice forecast</button>
+            <button type="submit" class="btn btn-primary">Lock in my answer</button>
           </form>
           <div id="practiceFeedback" class="notice hidden" tabindex="-1"></div>
           <p id="practiceStatus" role="status" tabindex="-1"></p>
@@ -473,7 +480,7 @@
           </div>
           <div class="data-actions">
             <button type="button" id="exportPractice" class="btn btn-secondary">Export practice</button>
-            <button type="button" id="resetPractice" class="btn btn-secondary">Reset practice</button>
+            <button type="button" id="resetPractice" class="btn btn-secondary">Reset this set</button>
           </div>
         </div>
       </div>
@@ -760,7 +767,6 @@
       <script src="js/store.js"></script>
       <script src="js/analytics.js"></script>
       <script src="js/charts.js"></script>
-      <script src="js/daily.js"></script>
       <script src="js/practice.js"></script>
       <script src="js/question-packs.js"></script>
       <script src="js/room-client.js"></script>

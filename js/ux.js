@@ -1,6 +1,5 @@
 document.addEventListener('DOMContentLoaded', function initUx() {
   const root = document.documentElement;
-  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
   const themeToggle = document.getElementById('themeToggle');
   const palette = document.getElementById('commandDialog');
   const shortcuts = document.getElementById('shortcutDialog');
@@ -8,7 +7,7 @@ document.addEventListener('DOMContentLoaded', function initUx() {
   const results = document.getElementById('commandResults');
   const status = document.getElementById('commandStatus');
   const singleKeys = document.getElementById('singleKeyShortcuts');
-  const views = Array.from(document.querySelectorAll('.tab-btn'), (tab, index) => ({
+  const views = Array.from(document.querySelectorAll('.tab-btn:not([hidden])'), (tab, index) => ({
     label: tab.textContent.replace(/^\+\s*/, ''),
     key: String(index + 1),
     run() {
@@ -21,7 +20,6 @@ document.addEventListener('DOMContentLoaded', function initUx() {
     { label: 'Export journal JSON', run: exportData },
     { label: 'Open keyboard shortcuts', key: '?', run: () => open(shortcuts) },
   ];
-  let followsSystem = true;
   let dialog;
   let opener;
   let commands = [];
@@ -29,12 +27,8 @@ document.addEventListener('DOMContentLoaded', function initUx() {
   let active = -1;
   let journalUnavailable = false;
 
-  try { followsSystem = !['light', 'dark'].includes(localStorage.getItem('dfe_theme')); } catch {}
   themeToggle.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
   themeToggle.addEventListener('click', toggleTheme);
-  systemTheme.addEventListener('change', event => {
-    if (followsSystem) setTheme(event.matches ? 'dark' : 'light');
-  });
 
   function setTheme(theme) {
     root.dataset.theme = theme;
@@ -44,7 +38,6 @@ document.addEventListener('DOMContentLoaded', function initUx() {
 
   function toggleTheme() {
     const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    followsSystem = false;
     try { localStorage.setItem('dfe_theme', theme); } catch {}
     setTheme(theme);
   }

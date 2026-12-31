@@ -21,7 +21,7 @@ async function seedCalibration(page) {
 
 async function createDecision(page, title) {
   await page.getByRole('button', { name: '+ New Entry' }).click();
-  if (await page.getByRole('button', { name: 'Go deeper' }).isVisible()) await page.getByRole('button', { name: 'Go deeper' }).click();
+  if (await page.getByRole('button', { name: /Think it through/ }).isVisible()) await page.getByRole('button', { name: /Think it through/ }).click();
   await page.getByLabel('Title', { exact: true }).fill(title);
   await page.getByLabel('Claim statement (measurable outcome)').fill('Sample claim for automated testing.');
   await page.getByLabel('Category', { exact: true }).selectOption('other');
@@ -144,7 +144,7 @@ test('shows loading and fallback messages when the chart CDN is unavailable', as
 
 test('navigates and activates controls from the keyboard', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Go deeper' }).press('Enter');
+  await page.getByRole('button', { name: /Think it through/ }).press('Enter');
   await page.getByRole('button', { name: 'Save Decision' }).press('Enter');
   await expect(page.getByLabel('Title', { exact: true })).toBeFocused();
   await expect(page.getByLabel('Title', { exact: true })).toHaveAccessibleDescription('Title is required.');
@@ -203,8 +203,8 @@ test.describe('mobile performance', () => {
 
     await page.addInitScript(() => {
       function measure() {
-        const content = document.querySelector('#view-new-entry .section-title');
-        const field = document.getElementById('quickClaim');
+        const content = document.querySelector('#fullEntryForm .form-section-title');
+        const field = document.getElementById('entryTitle');
         const paint = performance.getEntriesByName('first-contentful-paint')[0];
         if (paint && content?.getBoundingClientRect().height && field?.getBoundingClientRect().bottom <= innerHeight) {
           window.mainContentReadableMs = performance.now();

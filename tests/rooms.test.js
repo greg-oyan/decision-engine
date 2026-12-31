@@ -7,7 +7,7 @@ const { createRoomClient, roomEndpoint } = require('../js/room-client');
 const { listQuestionPacks, validateQuestionPack } = require('../js/question-packs');
 const practiceQuestions = require('../js/practice');
 
-const pack = listQuestionPacks()[0];
+const pack = listQuestionPacks().at(-1);
 
 async function fixture(t) {
   const server = createRoomServer();
@@ -47,15 +47,11 @@ function updates() {
   };
 }
 
-test('validates sourced questions and hides the proposed pack from the default catalog', () => {
+test('offers three sourced question packs and rejects malformed ones', () => {
+  assert.deepEqual(listQuestionPacks().map(item => item.id), ['harder-than-they-look', 'other-side-enemy', 'calibration-basics']);
   assert.equal(pack.questions, practiceQuestions);
-  assert.equal(listQuestionPacks().length, 1);
-  const pending = listQuestionPacks({ showPending: true })[1];
-  assert.equal(pending.status, "proposed / pending Greg's approval");
-  assert.equal(pending.id, 'other-side-enemy');
-  assert(validateQuestionPack(pack));
-  assert(validateQuestionPack(pending));
-  assert(!validateQuestionPack({ ...pending, status: 'approved' }));
+  assert(listQuestionPacks().every(validateQuestionPack));
+  assert(!validateQuestionPack({ ...pack, status: 'proposed' }));
   assert(!validateQuestionPack({ ...pack, questions: [] }));
   assert(!validateQuestionPack({ ...pack, questions: [pack.questions[0], pack.questions[0]] }));
   assert(!validateQuestionPack({ ...pack, questions: [{ ...pack.questions[0], date: '2022-02-30' }] }));
@@ -188,7 +184,7 @@ test('keeps room controls and responses after a transport drop', { timeout: 5000
 test('rejects invalid joins, drafts, unauthorized controls and invalid answers', { timeout: 5000 }, async t => {
   const { client } = await fixture(t);
   await assert.rejects(client().joinRoom('ABCDEF12'), { code: 'room_not_found' });
-  await assert.rejects(client().createRoom(listQuestionPacks({ showPending: true })[1]), { code: 'invalid_pack' });
+  await assert.rejects(client().createRoom({ ...pack, status: 'proposed' }), { code: 'invalid_pack' });
   const { roomCode } = await client().createRoom(pack);
   await assert.rejects(client().reconnectHost(roomCode, 'invalid-token'), { code: 'invalid_host' });
   let error;

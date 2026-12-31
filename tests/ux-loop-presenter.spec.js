@@ -3,10 +3,7 @@ const { join } = require('node:path');
 const { test, expect } = require('@playwright/test');
 const { createRoomServer } = require('../server/room-server');
 
-const todayDone = 'Today: Done';
-const todayOpen = 'Today: 0 of 1 (save a decision or answer 1 practice question)';
 const practiceTab = page => page.getByRole('button', { name: 'Practice', exact: true });
-const todayStatus = (page, view) => page.locator('#view-' + view + ' .daily-activity');
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test.describe(`Daily loop and presenter at ${viewport.width}px`, () => {
@@ -17,69 +14,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
     });
 
-    test('counts a decision once for its local day and resumes yesterday’s streak', async ({ page }) => {
-      await page.clock.setFixedTime(new Date('2029-03-11T07:30:00Z'));
-      await page.goto('/');
-      const entry = todayStatus(page, 'new-entry');
-      await expect(entry).toContainText(todayOpen);
-      await expect(entry).toContainText('No active streak yet');
-      await page.getByLabel('What will happen').fill('Sample: The package arrives by the agreed date');
-      await page.getByLabel('By when').fill('2029-03-31');
-      await page.getByRole('button', { name: 'Save Quick Entry' }).click();
-      await practiceTab(page).click();
-      const practice = todayStatus(page, 'practice');
-      await expect(practice).toContainText(todayDone);
-      await expect(practice).toContainText('Streak: 1 day');
-      await page.getByRole('button', { name: 'Submit practice forecast' }).click();
-      await expect(practice).toContainText('Streak: 1 day');
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dfe_daily_activity')))).toEqual(['2029-03-10']);
-      await page.reload();
-      await expect(entry).toContainText(todayDone);
-      await page.clock.setFixedTime(new Date('2029-03-11T21:00:00Z'));
-      await practiceTab(page).click();
-      await expect(practice).toContainText(todayOpen);
-      await expect(practice).toContainText('Streak: 1 day');
-      await page.getByRole('button', { name: 'Submit practice forecast' }).click();
-      await expect(practice).toContainText('Streak: 2 days');
-      await page.clock.setFixedTime(new Date('2029-03-13T21:00:00Z'));
-      await page.reload();
-      await expect(entry).toContainText(todayOpen);
-      await expect(entry).toContainText('No active streak yet');
-    });
-
-    test('refreshes daily progress at local midnight without changing views', async ({ page }) => {
-      await page.clock.install({ time: new Date('2029-03-11T07:58:00Z') });
-      await page.clock.pauseAt(new Date('2029-03-11T07:59:00Z'));
-      await page.goto('/');
-      const entry = todayStatus(page, 'new-entry');
-      await page.getByLabel('What will happen').fill('Sample: The package arrives by the agreed date');
-      await page.getByLabel('By when').fill('2029-03-31');
-      await page.getByRole('button', { name: 'Save Quick Entry' }).click();
-      await page.getByRole('button', { name: '+ New Entry', exact: true }).click();
-      await expect(entry).toContainText(todayDone);
-
-      await page.clock.fastForward(60_000);
-      await expect(entry).toContainText(todayOpen);
-      await expect(entry).toContainText('Streak: 1 day');
-
-      await page.clock.fastForward(23 * 60 * 60_000);
-      await expect(entry).toContainText('No active streak yet');
-    });
-
     test('counts practice separately and offers a review and next steps when the pack ends', async ({ page }) => {
       await page.goto('/');
       const journal = await page.evaluate(() => localStorage.getItem('dfEngine'));
       await practiceTab(page).click();
-      const practice = todayStatus(page, 'practice');
+      await page.getByRole('button', { name: 'Space and history warm-up' }).click();
       const summary = page.getByRole('region', { name: 'Session Summary' });
-      await expect(practice).toContainText(todayOpen);
       await expect(summary).toBeHidden();
       for (let index = 0; index < 8; index++) {
         await page.getByRole('slider', { name: 'Probability the answer is yes' }).press(index > 1 && index % 2 ? 'Home' : 'End');
-        await page.getByRole('button', { name: 'Submit practice forecast' }).click();
-        await expect(practice).toContainText(todayDone);
-        await expect(practice).toContainText('Streak: 1 day');
-        await page.getByRole('button', { name: index === 7 ? 'Finish practice' : 'Next question' }).click();
+        await page.getByRole('button', { name: 'Lock in my answer' }).click();
+        await page.getByRole('button', { name: index === 7 ? 'See how you did' : 'Next question' }).click();
       }
       await expect(summary.getByRole('heading', { name: 'Session Summary' })).toBeFocused();
       await expect(summary.getByRole('heading', { name: 'What went well' })).toBeVisible();
@@ -89,33 +34,16 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       const screenshots = process.env.LOOP_PRESENTER_SCREENSHOT_DIR;
       if (screenshots) await page.screenshot({ path: join(screenshots, `loop-task-practice-${viewport.width}.png`), fullPage: true });
       await summary.getByRole('button', { name: 'Record a real decision' }).click();
-      await expect(page.getByLabel('What will happen')).toBeFocused();
-      await expect(todayStatus(page, 'new-entry')).toContainText(todayDone);
+      await expect(page.getByLabel('Title', { exact: true })).toBeFocused();
       await page.reload();
-      await expect(todayStatus(page, 'new-entry')).toContainText('Streak: 1 day');
       await practiceTab(page).click();
+      await page.getByRole('button', { name: 'Space and history warm-up' }).click();
       await expect(summary).toBeVisible();
       page.once('dialog', dialog => dialog.accept());
       await summary.getByRole('button', { name: 'Practice again' }).click();
       await expect(summary).toBeHidden();
       await expect(page.getByRole('heading', { name: /Did Apollo 11/ })).toBeFocused();
-      await expect(practice).toContainText(todayDone);
       expect(await page.evaluate(() => localStorage.getItem('dfEngine'))).toBe(journal);
-    });
-
-    test('does not award daily progress for a practice forecast that failed to save', async ({ page }) => {
-      await page.addInitScript(() => {
-        const setItem = Storage.prototype.setItem;
-        Storage.prototype.setItem = function(key, value) {
-          if (key === 'dfEnginePractice') throw new Error('Storage failure');
-          return setItem.call(this, key, value);
-        };
-      });
-      await page.goto('/');
-      await practiceTab(page).click();
-      await page.getByRole('button', { name: 'Submit practice forecast' }).click();
-      await expect(page.getByText('Could not save practice results in this browser.')).toBeVisible();
-      await expect(todayStatus(page, 'practice')).toContainText(todayOpen);
     });
 
     test('shows a join code and QR with results above collapsed details on Big Screen', async ({ page, context }) => {
@@ -124,11 +52,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await once(server, 'listening');
       let screen, phone;
       try {
-        await page.goto('/');
+        await page.goto('/?live=1');
         await page.getByRole('button', { name: 'Live Room' }).click();
         const endpoint = page.getByLabel('Room server URL');
         await expect(endpoint).toHaveValue('');
-        await expect(page.getByLabel('Question pack').locator('option')).toHaveText(['Calibration basics']);
+        await expect(page.getByLabel('Question pack').locator('option')).toHaveText(['Harder than they look', 'How many on the other side see you as an enemy?', 'Space and history warm-up']);
+        await page.getByLabel('Question pack').selectOption({ label: 'Space and history warm-up' });
         await expect(page.locator('#screenJoin')).toBeHidden();
         await endpoint.fill('ws://127.0.0.1:' + server.address().port);
         await page.getByRole('button', { name: 'Open Room' }).click();
@@ -189,7 +118,7 @@ test('provides a 44px Big Screen join link at 390px', async ({ page }) => {
   await once(server, 'listening');
   let screen;
   try {
-    await page.goto('/');
+    await page.goto('/?live=1');
     await page.getByRole('button', { name: 'Live Room' }).click();
     await page.getByLabel('Room server URL').fill('ws://127.0.0.1:' + server.address().port);
     await page.getByRole('button', { name: 'Open Room' }).click();

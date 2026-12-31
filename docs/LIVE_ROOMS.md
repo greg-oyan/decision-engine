@@ -33,8 +33,8 @@ Keep the host tab open: it reconnects with its in-memory credential after Wi-Fi 
 
 ## Question packs
 
-A pack is a JSON object with a unique lowercase `id`, `title`, `description`, `status` and a `questions` array. Each question has a unique lowercase `id`, `prompt`, boolean `yes`, `explanation`, `source`, an HTTPS `url`, and a `date` in YYYY-MM-DD. The date is the documented event date, end of fieldwork, or publication date, depending on the source. See [the draft JSON](../data/question-packs/other-side-enemy.json) for the format. Calibration basics reuses the original Practice questions.
+A pack is a JSON object with a unique lowercase `id`, `title`, `description`, `status` and a `questions` array. Each question has a unique lowercase `id`, `prompt`, boolean `yes`, `explanation`, `source`, an HTTPS `url` and an optional `date` in YYYY-MM-DD. The date is the documented event date, end of fieldwork, or publication date, depending on the source. See [the other-side pack](../data/question-packs/other-side-enemy.json) for the format. The warm-up pack is defined in `js/practice.js`.
 
-The other-side-enemy pack is **proposed / pending Greg's approval**. It does not appear in the default selector. Preview it explicitly via `?showPendingPacks=1`; to play it in a private preview, also start a private server using `ALLOW_PENDING_PACKS=1 npm run room-server`. Do not enable that flag on a public room server.
+Practice and live rooms use the same three packs. The Live Room tab appears when someone opens a room link, or when you add `?live=1` to the address.
 
 Run `npm run test:load` to test 300 simulated phones and a separate screen on loopback. It measures both submission fan-in and host-reveal latency at the screen client; it does not measure venue Wi-Fi or browser paint time.

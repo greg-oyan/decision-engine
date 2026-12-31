@@ -2,7 +2,7 @@
   "id": "other-side-enemy",
   "title": "How many on the other side see you as an enemy?",
   "description": "Historical U.S. survey results, not current estimates or descriptions of any individual. Each party is asked the same questions.",
-  "status": "proposed / pending Greg's approval",
+  "status": "approved",
   "questions": [
     {
       "id": "opposition-democrats",

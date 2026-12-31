@@ -21,14 +21,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(footer.getByRole('button', { name: 'Keyboard shortcuts' })).toBeVisible();
     });
 
-    test('follows the system theme until an explicit choice is made', async ({ page }) => {
+    test('stays light until someone chooses dark', async ({ page }) => {
       await page.emulateMedia({ colorScheme: 'dark' });
       await page.goto('/');
       const root = page.locator('html');
       const toggle = page.getByRole('button', { name: 'Dark mode' });
-      await expect(root).toHaveAttribute('data-theme', 'dark');
-      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-      await page.emulateMedia({ colorScheme: 'light' });
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false');
       await expect(root).toHaveAttribute('data-theme', 'light');
       await toggle.click();
       await expect(root).toHaveAttribute('data-theme', 'dark');
@@ -57,15 +55,16 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       else await expect(sheet.getByText('Go to Teams')).toBeHidden();
       await page.keyboard.press('Escape');
       await expect(main).toBeFocused();
-      await page.keyboard.press('6');
+      await page.keyboard.press('5');
       const teams = page.getByRole('button', { name: 'Teams', exact: true });
       await expect(teams).toBeFocused();
       await page.keyboard.press('1');
+      await page.locator('#quickMode').click();
       const claim = page.getByRole('textbox', { name: 'What will happen' });
       await claim.focus();
       await page.keyboard.press('?');
-      await page.keyboard.press('6');
-      await expect(claim).toHaveValue('?6');
+      await page.keyboard.press('5');
+      await expect(claim).toHaveValue('?5');
       await expect(sheet).toBeHidden();
 
       const help = page.getByRole('button', { name: 'Keyboard shortcuts' });
@@ -76,7 +75,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.reload();
       await help.focus();
       await page.keyboard.press('?');
-      await page.keyboard.press('6');
+      await page.keyboard.press('5');
       await expect(sheet).toBeHidden();
       await expect(claim).toBeVisible();
       await help.click();
@@ -87,11 +86,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.emulateMedia({ colorScheme: 'light' });
       await page.goto('/');
       const claim = 'Sample decision: library opening';
+      await page.locator('#quickMode').click();
       const claimInput = page.getByLabel('What will happen');
       await claimInput.fill(claim);
       const date = page.getByLabel('By when');
       await date.fill(await date.getAttribute('min'));
-      await page.getByRole('button', { name: 'Save Quick Entry' }).click();
+      await page.getByRole('button', { name: 'Save quick log' }).click();
 
       const trigger = page.getByRole('button', { name: 'Search', exact: true });
       const dialog = page.getByRole('dialog', { name: 'Command palette' });
