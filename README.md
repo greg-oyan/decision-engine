@@ -4,20 +4,20 @@ Decision Friction Engine records what you expect to happen, how sure you are, an
 
 **Live:** <https://greg-oyan.github.io/decision-engine/>
 
-![Decision Friction Engine showing the Quick Entry form](docs/screenshot.png)
+![Decision Friction Engine asking why a forecast is 40 points above its own base rate](docs/screenshot.png)
 
 ## What it does
 
 - Record a prediction, probability, and resolution date. Use the full form to capture assumptions.
 - Log what happened, then compare your stated probabilities with actual outcomes.
-- Practice on sourced questions without mixing practice results into your journal.
+- Practice on 25 sourced questions, including ten that fool confident people, without mixing results into your journal.
 - Run a team decision session in one browser and collect forecasts before revealing the group result.
 
 **Why it matters:** most people never learn whether their "80% sure" is right 80% of the time. Writing the number down first makes it possible to find out and get better.
 
 ## Status
 
-The public app supports the decision journal, calibration, Practice with eight sourced questions, and single-browser Teams. Live Rooms are off by default and require a [separate room server](docs/LIVE_ROOMS.md). The journal does not sync across devices, and email reminders are not enabled.
+The public app supports the decision journal, calibration, Practice with 25 sourced questions, and single-browser Teams. Live Rooms are hidden by default (add `?live=1`) and require a [separate room server](docs/LIVE_ROOMS.md). The journal does not sync across devices, and email reminders are not enabled.
 
 ## Run it locally
 

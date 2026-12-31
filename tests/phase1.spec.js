@@ -21,10 +21,11 @@ test.beforeEach(async ({ page }) => {
 
 async function addQuickEntry(page, claim, probabilityKey) {
   await page.getByRole('button', { name: '+ New Entry' }).click();
+  await page.locator('#quickMode').click();
   await page.getByLabel('What will happen').fill(claim);
   await page.getByLabel('By when').fill(await page.locator('#quickResolveBy').getAttribute('min'));
   if (probabilityKey) await page.getByRole('slider', { name: 'How sure' }).press(probabilityKey);
-  await page.getByRole('button', { name: 'Save Quick Entry' }).click();
+  await page.getByRole('button', { name: 'Save quick log' }).click();
 }
 
 async function upload(page, contents) {
@@ -37,14 +38,23 @@ async function upload(page, contents) {
   });
 }
 
-test('starts with only quick entry and opens the original form on demand', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Quick Entry' })).toBeVisible();
-  await expect(page.locator('#entryTitle')).toBeHidden();
-  await page.getByRole('button', { name: 'Go deeper' }).press('Enter');
-  await expect(page.locator('#entryTitle')).toBeFocused();
+test('opens on the full form and swaps to the quick log, one at a time', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Save Decision' })).toBeVisible();
-  await page.getByRole('button', { name: 'Close full form' }).click();
+  await expect(page.getByLabel('What will happen')).toBeHidden();
+  await page.getByLabel('Claim statement').fill('We ship in March');
+  await page.getByRole('button', { name: /Quick log/ }).press('Enter');
+  await expect(page.getByLabel('What will happen')).toBeFocused();
+  await expect(page.getByLabel('What will happen')).toHaveValue('We ship in March');
   await expect(page.locator('#entryTitle')).toBeHidden();
+  await page.getByRole('button', { name: /Think it through/ }).click();
+  await expect(page.locator('#entryTitle')).toBeFocused();
+
+  const gap = page.locator('#baseRateGap');
+  await page.locator('#forecastProbability').fill('80');
+  await page.getByLabel(/Base rate estimate/).fill('75');
+  await expect(gap).toBeHidden();
+  await page.getByLabel(/Base rate estimate/).fill('30');
+  await expect(gap).toHaveText(/You said 80%\. Your own base rate is 30%\..*50 points more likely/);
 
   await addQuickEntry(page, '   ');
   await expect(page.getByLabel('What will happen')).toHaveAccessibleDescription('Describe the outcome you expect.');
@@ -63,34 +73,36 @@ test('starts with only quick entry and opens the original form on demand', async
 test('answers all eight sourced practice questions, scores them separately and resets', async ({ page }) => {
   const original = await page.evaluate(() => localStorage.getItem('dfEngine'));
   await page.getByRole('button', { name: 'Practice' }).click();
+  await page.getByRole('button', { name: 'Space and history warm-up' }).click();
   await expect(page.getByText('No practice forecasts yet.')).toBeVisible();
   for (const [i, [source, date]] of sourceDates.entries()) {
     await expect(page.locator('#practiceProgress')).toHaveText(i + ' of 8 answered');
     await expect(page.locator('#practiceFeedback')).toBeHidden();
     await page.getByRole('slider', { name: 'Probability the answer is yes' }).press('End');
-    await page.getByRole('button', { name: 'Submit practice forecast' }).click();
+    await page.getByRole('button', { name: 'Lock in my answer' }).click();
     const feedback = page.locator('#practiceFeedback');
     await expect(feedback.getByRole('heading')).toHaveText('Verified answer: ' + (i % 2 ? 'No' : 'Yes'));
     await expect(feedback.getByRole('link')).toHaveAttribute('href', source);
     await expect(feedback.locator('time')).toHaveAttribute('datetime', date);
-    await expect(feedback).toContainText('Your Brier score: ' + (i % 2 ? '1.0000' : '0.0000'));
-    await page.getByRole('button', { name: i === 7 ? 'Finish practice' : 'Next question' }).click();
+    await expect(feedback).toContainText('Brier score: ' + (i % 2 ? '1.00' : '0.00'));
+    await page.getByRole('button', { name: i === 7 ? 'See how you did' : 'Next question' }).click();
   }
 
-  await expect(page.getByText('Average Brier score: 0.5000 (8 scored)')).toBeVisible();
+  await expect(page.getByText('Average Brier score: 0.50 (8 scored)')).toBeVisible();
   await expect(page.getByRole('row', { name: /80–100%.*8.*100%.*50%/ })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('dfEngine'))).toBe(original);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dfEnginePractice')))).toHaveLength(8);
   await page.reload();
   await page.getByRole('button', { name: 'Practice' }).click();
-  await expect(page.getByText(/Practice complete/)).toBeVisible();
+  await page.getByRole('button', { name: 'Space and history warm-up' }).click();
+  await expect(page.getByText(/You have finished this set/)).toBeVisible();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export practice' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('decision-engine-practice.json');
   expect(JSON.parse(await readFile(await download.path(), 'utf8'))).toHaveLength(8);
   page.once('dialog', dialog => dialog.accept());
-  await page.getByRole('button', { name: 'Reset practice' }).click();
+  await page.getByRole('button', { name: 'Reset this set' }).click();
   await expect(page.getByText('No practice forecasts yet.')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('dfEngine'))).toBe(original);
   expect(await page.evaluate(() => localStorage.getItem('dfEnginePractice'))).toBeNull();
@@ -230,10 +242,10 @@ test('has no serious or critical accessibility violations on changed views', asy
   await verify('Analytics');
   await page.getByRole('button', { name: 'Practice' }).click();
   await verify('Practice');
-  await page.getByRole('button', { name: 'Submit practice forecast' }).click();
+  await page.getByRole('button', { name: 'Lock in my answer' }).click();
   await verify('Practice answer');
   await page.getByRole('button', { name: '+ New Entry' }).click();
-  await verify('Quick Entry');
-  await page.getByRole('button', { name: 'Go deeper' }).click();
+  await verify('New entry');
+  await page.getByRole('button', { name: /Think it through/ }).click();
   await verify('Expanded full form');
 });

@@ -39,7 +39,6 @@ function switchTab(tabName) {
     view.classList.toggle('hidden', view.id !== 'view-' + tabName);
   });
 
-  if (tabName === 'new-entry' || tabName === 'practice') renderDailyActivity();
   if (tabName === 'entries') {
     hideDetail();
   } else if (tabName === 'analytics') {
@@ -104,10 +103,11 @@ function initForm() {
   document.getElementById('quickClaim').addEventListener('input', function() {
     clearValidationErrors();
   });
-  document.getElementById('goDeeper').addEventListener('click', function(event) {
-    setFullFormOpen(event.currentTarget.getAttribute('aria-expanded') !== 'true');
-    entryDraft.save();
-  });
+  document.getElementById('goDeeper').addEventListener('click', function() { switchEntryMode(true); });
+  document.getElementById('quickMode').addEventListener('click', function() { switchEntryMode(false); });
+  probSlider.addEventListener('input', renderBaseRateGap);
+  document.getElementById('baseRateEstimate').addEventListener('input', renderBaseRateGap);
+  setFullFormOpen(true, false);
 }
 
 function formatInputDate(date) {
@@ -115,14 +115,41 @@ function formatInputDate(date) {
     String(date.getDate()).padStart(2, '0');
 }
 
+// One form at a time. The full form is the point of the app, so it is what opens.
 function setFullFormOpen(open, focus = true) {
-  var toggle = document.getElementById('goDeeper');
-  var full = document.getElementById('fullEntryForm');
-  toggle.setAttribute('aria-expanded', String(open));
-  toggle.textContent = open ? 'Close full form' : 'Go deeper';
-  full.classList.toggle('hidden', !open);
-  (open ? full : document.getElementById('quickEntryForm')).append(document.getElementById('entryDraftControls'));
-  if (open && focus) document.getElementById('entryTitle').focus();
+  document.getElementById('goDeeper').setAttribute('aria-pressed', String(open));
+  document.getElementById('quickMode').setAttribute('aria-pressed', String(!open));
+  document.getElementById('fullEntryForm').classList.toggle('hidden', !open);
+  document.getElementById('quickEntryCard').classList.toggle('hidden', open);
+  document.getElementById(open ? 'fullEntryForm' : 'quickEntryForm').append(document.getElementById('entryDraftControls'));
+  if (focus) document.getElementById(open ? 'entryTitle' : 'quickClaim').focus();
+}
+
+function switchEntryMode(open) {
+  if ((document.getElementById('goDeeper').getAttribute('aria-pressed') === 'true') === open) return;
+  // Carry over what has been typed, without overwriting anything.
+  [['quickClaim', 'entryClaim', ''], ['quickResolveBy', 'resolveBy', ''], ['quickProbability', 'forecastProbability', '50']].forEach(function(pair) {
+    var from = document.getElementById(pair[open ? 0 : 1]);
+    var to = document.getElementById(pair[open ? 1 : 0]);
+    if (to.value === pair[2] && from.value !== pair[2]) {
+      to.value = from.value;
+      to.dispatchEvent(new Event('input'));
+    }
+  });
+  setFullFormOpen(open);
+  entryDraft.save();
+}
+
+function renderBaseRateGap() {
+  var raw = document.getElementById('baseRateEstimate').value;
+  var note = document.getElementById('baseRateGap');
+  var base = Number(raw);
+  var forecast = Number(document.getElementById('forecastProbability').value);
+  var gap = Math.abs(forecast - base);
+  var show = raw !== '' && isProbability(base) && gap >= 15;
+  note.classList.toggle('hidden', !show);
+  note.textContent = show ? 'You said ' + forecast + '%. Your own base rate is ' + base + '%. What makes this one ' + gap +
+    ' points ' + (forecast > base ? 'more' : 'less') + ' likely than usual? If you can’t say, move the forecast.' : '';
 }
 
 function handleQuickSave(event) {
@@ -216,6 +243,7 @@ function clearForm() {
   for (var j = 0; j < 2; j++) addDynamicRow('counterfactuals', 'Failure mode');
 
   document.getElementById('baseRateEstimate').value = '';
+  renderBaseRateGap();
   document.getElementById('baseRateReasoning').value = '';
   document.getElementById('stakeholders').value = '';
   document.getElementById('whoBenefitsIfWrong').value = '';
@@ -406,7 +434,7 @@ function focusJournal(id) {
 
 function recordDecision() {
   switchTab('new-entry');
-  document.getElementById('quickClaim').focus();
+  document.getElementById(document.getElementById('fullEntryForm').classList.contains('hidden') ? 'quickClaim' : 'entryTitle').focus();
 }
 
 // ============================================
@@ -1158,9 +1186,10 @@ function initApp() {
   // Set up default rows
   clearForm();
   entryDraft = initEntryDraft();
-
-  initDailyActivity();
-  switchTab(initRooms() ? 'live-room' : 'new-entry');
+  // Live rooms need a server of your own, so the tab appears only for a room link or ?live=1.
+  var inRoom = initRooms();
+  if (inRoom || new URLSearchParams(location.search).has('live')) document.querySelector('.tab-btn[data-tab="live-room"]').hidden = false;
+  switchTab(inRoom ? 'live-room' : 'new-entry');
 }
 
 document.addEventListener('DOMContentLoaded', initApp);

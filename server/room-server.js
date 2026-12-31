@@ -69,7 +69,7 @@ function snapshot(room) {
   };
 }
 
-function createRoomServer({ allowPendingPacks = false, origins = [] } = {}) {
+function createRoomServer({ origins = [] } = {}) {
   const rooms = new Map();
   const peers = new Set();
   const server = createServer((request, response) => {
@@ -109,7 +109,7 @@ function createRoomServer({ allowPendingPacks = false, origins = [] } = {}) {
   }
 
   function createRoom(peer, pack) {
-    if (!validateQuestionPack(pack) || (pack.status !== 'approved' && !allowPendingPacks)) {
+    if (!validateQuestionPack(pack)) {
       return fail(peer, 'invalid_pack', 'Use a valid approved question pack.');
     }
     if (rooms.size >= 100) return fail(peer, 'room_limit', 'This server is at its room limit.');
@@ -238,7 +238,6 @@ function createRoomServer({ allowPendingPacks = false, origins = [] } = {}) {
 
 if (require.main === module) {
   const server = createRoomServer({
-    allowPendingPacks: process.env.ALLOW_PENDING_PACKS === '1',
     origins: (process.env.ROOM_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean),
   });
   const host = process.env.HOST || '127.0.0.1';

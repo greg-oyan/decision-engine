@@ -10,12 +10,14 @@ async function noSeriousViolations(page) {
   expect(violations.filter(item => ['serious', 'critical'].includes(item.impact))).toEqual([]);
 }
 
-test('leaves rooms unconfigured and hides the proposed pack until requested', async ({ page }) => {
-  await page.goto('/');
+test('leaves rooms unconfigured and shows the tab only on request', async ({ page }) => {
+  await page.goto('/?live=1');
   await page.getByRole('button', { name: 'Live Room' }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Live Room' })).toBeVisible();
   await expect(page.getByLabel('Room server URL')).toHaveValue('');
-  await expect(page.getByLabel('Question pack').locator('option')).toHaveText(['Calibration basics']);
+  await expect(page.getByLabel('Question pack').locator('option')).toHaveText([
+    'Harder than they look', 'How many on the other side see you as an enemy?', 'Space and history warm-up',
+  ]);
   await page.getByRole('button', { name: 'Open Room' }).click();
   await expect(page.getByRole('alert')).toContainText('No room server configured');
   await expect(page.getByLabel('Room server URL')).toBeFocused();
@@ -25,11 +27,8 @@ test('leaves rooms unconfigured and hides the proposed pack until requested', as
   await expect(page.getByRole('alert')).toContainText('Could not reach the room server');
   await expect(page.locator('#roomStatus')).toHaveText('Room server offline.');
   await noSeriousViolations(page);
-  await page.goto('/?showPendingPacks=1');
-  await page.getByRole('button', { name: 'Live Room' }).click();
-  await expect(page.getByLabel('Question pack').locator('option')).toHaveText([
-    'Calibration basics', 'Proposed — pending Greg’s approval: How many on the other side see you as an enemy?',
-  ]);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Live Room' })).toBeHidden();
 });
 
 test('opens a room from a local file without sharing its filesystem path', async ({ page }) => {
@@ -39,7 +38,7 @@ test('opens a room from a local file without sharing its filesystem path', async
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   try {
-    await page.goto(pathToFileURL(join(__dirname, '../index.html')).href);
+    await page.goto(pathToFileURL(join(__dirname, '../index.html')).href + '?live=1');
     await page.getByRole('button', { name: 'Live Room' }).click();
     await page.getByLabel('Room server URL').fill('ws://127.0.0.1:' + server.address().port);
     await page.getByRole('button', { name: 'Open Room' }).click();
@@ -61,9 +60,10 @@ test('runs an anonymous phone round on a separate big screen and restores the ho
   await once(server, 'listening');
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
-    await page.goto('/');
+    await page.goto('/?live=1');
     await page.getByRole('button', { name: 'Live Room' }).click();
     await page.getByLabel('Room server URL').fill('ws://127.0.0.1:' + server.address().port);
+    await page.getByLabel('Question pack').selectOption({ label: 'Space and history warm-up' });
     await page.getByRole('button', { name: 'Open Room' }).click();
     await expect(page.getByRole('heading', { name: 'Host controls' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'QR code for the join link' }).locator('svg path')).toBeVisible();

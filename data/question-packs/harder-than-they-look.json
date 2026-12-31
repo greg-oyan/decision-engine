@@ -1,0 +1,88 @@
+{
+  "id": "harder-than-they-look",
+  "title": "Harder than they look",
+  "description": "Ten facts that fool confident people. Say how sure you are before you see the answer.",
+  "status": "approved",
+  "questions": [
+    {
+      "id": "mammoths",
+      "prompt": "Were woolly mammoths still alive when the Great Pyramid of Giza was built?",
+      "yes": true,
+      "explanation": "The last mammoths lived on Wrangel Island, north of Siberia, until roughly 4,000 years ago. The Great Pyramid was built around 2560 BCE.",
+      "source": "Gizmodo · Report on 2024 mammoth genome study",
+      "url": "https://gizmodo.com/research-casts-doubt-cause-demise-last-living-mammoth-1851562790"
+    },
+    {
+      "id": "chimborazo",
+      "prompt": "Is the summit of Mount Everest the point on Earth’s surface farthest from Earth’s center?",
+      "yes": false,
+      "explanation": "Earth bulges at the equator, so the summit of Chimborazo in Ecuador is over 2,000 meters farther from the center than Everest’s.",
+      "source": "NOAA · Highest point on Earth",
+      "url": "https://oceanservice.noaa.gov/facts/highestpoint.html"
+    },
+    {
+      "id": "venus-day",
+      "prompt": "Does Venus take longer to spin once than to go once around the Sun?",
+      "yes": true,
+      "explanation": "One rotation takes about 243 Earth days. One orbit takes about 225.",
+      "source": "NASA · All About Venus",
+      "url": "https://spaceplace.nasa.gov/all-about-venus/"
+    },
+    {
+      "id": "alaska",
+      "prompt": "Did the United States pay Russia more than $10 million for Alaska?",
+      "yes": false,
+      "explanation": "The price was $7.2 million, less than two cents an acre.",
+      "source": "U.S. National Archives · Check for the Purchase of Alaska",
+      "url": "https://www.archives.gov/milestone-documents/check-for-the-purchase-of-alaska"
+    },
+    {
+      "id": "oxford",
+      "prompt": "Was there teaching at Oxford before the Aztec capital, Tenochtitlán, was founded?",
+      "yes": true,
+      "explanation": "Teaching at Oxford began no later than 1096. Tenochtitlán was founded in 1325.",
+      "source": "Smithsonian Magazine",
+      "url": "https://www.smithsonianmag.com/smart-news/oxford-university-is-older-than-the-aztecs-1529607/"
+    },
+    {
+      "id": "perihelion",
+      "prompt": "Is Earth closest to the Sun during summer in the Northern Hemisphere?",
+      "yes": false,
+      "explanation": "Earth is closest in early January. The tilt of its axis causes the seasons, not its distance from the Sun.",
+      "source": "NASA · Welcome to Perihelion",
+      "url": "https://science.nasa.gov/image-article/apod-2025-january-4-welcome-to-perihelion/"
+    },
+    {
+      "id": "lightning",
+      "prompt": "Can lightning heat the air to a higher temperature than the surface of the Sun?",
+      "yes": true,
+      "explanation": "It can reach about 50,000 °F, roughly five times hotter than the Sun’s surface.",
+      "source": "U.S. National Weather Service · How hot is lightning?",
+      "url": "https://www.weather.gov/safety/lightning-temperature"
+    },
+    {
+      "id": "desert",
+      "prompt": "Is the Sahara the largest desert on Earth?",
+      "yes": false,
+      "explanation": "Deserts are defined by how little rain or snow falls. Antarctica, at about 14 million square kilometers, is larger. The Sahara is the largest hot desert.",
+      "source": "Guinness World Records · Largest desert",
+      "url": "https://www.guinnessworldrecords.com/world-records/largest-desert-cold"
+    },
+    {
+      "id": "cleopatra",
+      "prompt": "Did Cleopatra live closer in time to today than to the building of the Great Pyramid?",
+      "yes": true,
+      "explanation": "Cleopatra died in 30 BCE, about 2,500 years after the Great Pyramid was built.",
+      "source": "Smithsonian Magazine",
+      "url": "https://www.smithsonianmag.com/smart-news/oxford-university-is-older-than-the-aztecs-1529607/"
+    },
+    {
+      "id": "hottest-planet",
+      "prompt": "Is Mercury, the planet nearest the Sun, also the hottest?",
+      "yes": false,
+      "explanation": "Venus is hotter. Its thick atmosphere traps heat.",
+      "source": "NASA · All About Venus",
+      "url": "https://spaceplace.nasa.gov/all-about-venus/"
+    }
+  ]
+}

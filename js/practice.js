@@ -50,14 +50,56 @@ function readPracticeResults() {
   var seen = new Set();
   if (!Array.isArray(results) || !results.every(function(result) {
     if (!result || !isProbability(result.probability) || seen.has(result.id) ||
-        !practiceQuestions.some(function(question) { return question.id === result.id; })) return false;
+        typeof result.id !== 'string') return false;
     seen.add(result.id);
     return true;
   })) throw new Error('Invalid practice results.');
   return results;
 }
 
+// Results from every set share one list, so calibration builds up across sets.
+var practicePacks = [];
+var practicePack;
+
+function findPracticeQuestion(id) {
+  for (var i = 0; i < practicePacks.length; i++) {
+    var question = practicePacks[i].questions.find(function(item) { return item.id === id; });
+    if (question) return question;
+  }
+}
+
+function resultsInPack(results) {
+  return results.filter(function(result) {
+    return practicePack.questions.some(function(question) { return question.id === result.id; });
+  });
+}
+
+function renderPracticePacks() {
+  var picker = document.getElementById('practicePacks');
+  picker.replaceChildren.apply(picker, practicePacks.map(function(pack) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'practice-pack';
+    button.setAttribute('aria-pressed', String(pack === practicePack));
+    button.textContent = pack.title;
+    button.addEventListener('click', function() {
+      practicePack = pack;
+      renderPracticePacks();
+      renderPractice();
+      picker.querySelector('[aria-pressed="true"]').focus();
+    });
+    return button;
+  }));
+  document.getElementById('practicePackDescription').textContent = practicePack.description;
+}
+
 function initPractice() {
+  DecisionQuestionPacks.loadQuestionPacks().then(function(packs) {
+    practicePacks = packs;
+    practicePack = packs[0];
+    renderPracticePacks();
+    if (currentView === 'practice') renderPractice();
+  });
   var probability = document.getElementById('practiceProbability');
   var form = document.getElementById('practiceForm');
   var status = document.getElementById('practiceStatus');
@@ -68,7 +110,7 @@ function initPractice() {
     event.preventDefault();
     try {
       var results = readPracticeResults();
-      var question = practiceQuestions.find(function(item) { return item.id === form.dataset.question; });
+      var question = findPracticeQuestion(form.dataset.question);
       if (!question || results.some(function(result) { return result.id === question.id; })) {
         renderPractice();
         return;
@@ -76,7 +118,6 @@ function initPractice() {
       var result = { id: question.id, probability: Number(probability.value) };
       results.push(result);
       localStorage.setItem(CONSTANTS.practiceKey, JSON.stringify(results));
-      recordPracticeDay();
       renderPractice(result);
       document.getElementById('practiceFeedback').focus();
     } catch {
@@ -98,9 +139,16 @@ function initPractice() {
     }
   });
   function resetPractice() {
-    if (!confirm('Reset your practice results? Your decision journal will stay unchanged.')) return;
+    if (!confirm('Reset your answers to “' + practicePack.title + '”? Your other practice sets and your decisions stay unchanged.')) return;
     try {
-      localStorage.removeItem(CONSTANTS.practiceKey);
+      var keep = [];
+      try {
+        var saved = readPracticeResults();
+        var inPack = resultsInPack(saved);
+        keep = saved.filter(function(result) { return !inPack.includes(result); });
+      } catch { /* Unreadable results are cleared. */ }
+      if (keep.length) localStorage.setItem(CONSTANTS.practiceKey, JSON.stringify(keep));
+      else localStorage.removeItem(CONSTANTS.practiceKey);
       renderPractice();
       status.textContent = 'Practice results reset.';
       return true;
@@ -127,6 +175,7 @@ function renderPractice(answered) {
   next.classList.add('hidden');
   feedback.classList.add('hidden');
   document.getElementById('practiceSummary').classList.add('hidden');
+  if (!practicePack) return;
 
   var results;
   try {
@@ -136,29 +185,34 @@ function renderPractice(answered) {
     status.textContent = 'Could not read your practice results. Use Reset practice to start again.';
     return;
   }
-  progress.textContent = results.length + ' of ' + practiceQuestions.length + ' answered';
   renderPracticeCalibration(results);
-  if (results.length === practiceQuestions.length) renderPracticeSummary(results);
+  results = resultsInPack(results);
+  progress.textContent = results.length + ' of ' + practicePack.questions.length + ' answered';
+  if (results.length === practicePack.questions.length) renderPracticeSummary(results);
 
   if (answered) {
-    var answeredQuestion = practiceQuestions.find(function(question) { return question.id === answered.id; });
+    var answeredQuestion = findPracticeQuestion(answered.id);
+    var credence = answeredQuestion.yes ? answered.probability : 100 - answered.probability;
     var brier = computeBrierScore(answered.probability, answeredQuestion.yes ? 'occurred' : 'did_not_occur');
     feedback.innerHTML = '<h3>Verified answer: ' + (answeredQuestion.yes ? 'Yes' : 'No') + '</h3>' +
+      '<p>You gave the right answer a <strong>' + credence + '%</strong> chance. ' +
+      (credence >= 80 ? 'Confident, and right.' : credence > 50 ? 'Leaning the right way.' : credence === 50 ? 'You called it a coin flip.' :
+        credence > 20 ? 'Leaning the wrong way.' : 'Confident, and wrong. These are the ones worth remembering.') + '</p>' +
       '<p>' + answeredQuestion.explanation + '</p>' +
-      '<p>Your Brier score: <strong>' + brier.toFixed(4) + '</strong> (lower is better)</p>' +
+      '<p>Brier score: <strong>' + brier.toFixed(2) + '</strong> (0 is perfect, 0.25 is a coin flip, 1 is certain and wrong)</p>' +
       '<p>Source: <a href="' + answeredQuestion.url + '">' + answeredQuestion.source + '</a>' +
-      ' · Event date: <time datetime="' + answeredQuestion.date + '">' + formatDate(answeredQuestion.date) + '</time></p>';
+      (answeredQuestion.date ? ' · Event date: <time datetime="' + answeredQuestion.date + '">' + formatDate(answeredQuestion.date) + '</time>' : '') + '</p>';
     feedback.classList.remove('hidden');
-    next.textContent = results.length < practiceQuestions.length ? 'Next question' : 'Finish practice';
+    next.textContent = results.length < practicePack.questions.length ? 'Next question' : 'See how you did';
     next.classList.remove('hidden');
     return;
   }
 
-  var question = practiceQuestions.find(function(item) {
+  var question = practicePack.questions.find(function(item) {
     return !results.some(function(result) { return result.id === item.id; });
   });
   if (!question) {
-    status.textContent = 'Practice complete. See your calibration below, or reset practice to start again.';
+    status.textContent = 'You have finished this set. Pick another, or reset it to start again.';
     return;
   }
   form.dataset.question = question.id;
@@ -170,7 +224,7 @@ function renderPractice(answered) {
 
 function renderPracticeSummary(results) {
   var scored = results.map(function(result) {
-    var question = practiceQuestions.find(function(item) { return item.id === result.id; });
+    var question = findPracticeQuestion(result.id);
     return { question: question, probability: result.probability,
       gap: Math.abs(result.probability - (question.yes ? 100 : 0)) };
   }).sort(function(a, b) { return a.gap - b.gap; });
@@ -189,8 +243,8 @@ function renderPracticeSummary(results) {
 }
 
 function renderPracticeCalibration(results) {
-  var entries = results.map(function(result) {
-    var question = practiceQuestions.find(function(item) { return item.id === result.id; });
+  var entries = results.filter(function(result) { return findPracticeQuestion(result.id); }).map(function(result) {
+    var question = findPracticeQuestion(result.id);
     var outcome = question.yes ? 'occurred' : 'did_not_occur';
     return {
       forecastProbability: result.probability,
@@ -201,7 +255,7 @@ function renderPracticeCalibration(results) {
   var stats = getSummaryStats(entries);
   document.getElementById('practiceAverage').textContent = stats.avgBrier === null
     ? 'No practice forecasts yet.'
-    : 'Average Brier score: ' + stats.avgBrier.toFixed(4) + ' (' + stats.binaryResolved + ' scored)';
+    : 'Average Brier score: ' + stats.avgBrier.toFixed(2) + ' (' + stats.binaryResolved + ' scored)';
   document.getElementById('practiceBins').innerHTML = getCalibrationBins(entries).map(function(bin) {
     return '<tr><td>' + bin.label + '</td><td>' + bin.count + '</td><td>' +
       (bin.avgForecast === null ? '—' : Math.round(bin.avgForecast) + '%') + '</td><td>' +

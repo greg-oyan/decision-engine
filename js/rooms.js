@@ -11,18 +11,14 @@ function initRooms() {
   const answerForm = byId('roomAnswer');
   const confidence = byId('roomConfidence');
   const actions = Array.from(byId('roomControls').querySelectorAll('button'));
-  const packs = DecisionQuestionPacks.listQuestionPacks();
+  let packs = [];
   let client, role, state, status, answered, sending, shownRound, sharedCode;
   let presenterLayout = false;
 
-  for (const pack of packs) packField.add(new Option(pack.title, pack.id));
-  if (query.get('showPendingPacks') === '1') {
-    DecisionQuestionPacks.loadPendingQuestionPack().then(pack => {
-      packs.push(pack);
-      packField.add(new Option('Proposed — pending Greg’s approval: ' + pack.title, pack.id));
-      write('roomPreviewStatus', 'Preview only. Opening this pack requires an explicitly enabled preview server.');
-    }).catch(error => write('roomPreviewStatus', error.message));
-  }
+  DecisionQuestionPacks.loadQuestionPacks().then(loaded => {
+    packs = loaded;
+    packField.replaceChildren(...packs.map(pack => new Option(pack.title, pack.id)));
+  });
 
   function errorMessage(message = '') {
     write('roomError', message);

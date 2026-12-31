@@ -46,7 +46,7 @@ function initEntryDraft() {
       rows: Object.fromEntries(Object.keys(rows).map(id => [
         id, Array.from(byId(id).querySelectorAll('input'), input => input.value),
       ])),
-      full: byId('goDeeper').getAttribute('aria-expanded') === 'true',
+      full: byId('goDeeper').getAttribute('aria-pressed') === 'true',
       sample,
     };
   }
@@ -61,7 +61,7 @@ function initEntryDraft() {
   }
 
   function refreshSliders() {
-    for (const id of ['quickProbability', 'forecastProbability', 'forecastConfidence']) {
+    for (const id of ['quickProbability', 'forecastProbability', 'forecastConfidence', 'baseRateEstimate']) {
       byId(id).dispatchEvent(new Event('input'));
     }
   }
@@ -75,11 +75,13 @@ function initEntryDraft() {
   }
 
   function save(message, failure = 'Draft not saved — browser storage is unavailable.') {
-    const draft = JSON.stringify(snapshot());
+    const draft = snapshot();
+    // Switching forms without typing anything is not a draft.
+    const empty = JSON.stringify({ ...draft, full: true }) === defaults;
     try {
-      if (draft === defaults) localStorage.removeItem(key);
-      else localStorage.setItem(key, draft);
-      announce(message || (draft === defaults ? 'Not saved yet' : 'Draft saved'));
+      if (empty) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(draft));
+      announce(message || (empty ? 'Not saved yet' : 'Draft saved'));
     } catch {
       announce(failure);
     }
@@ -118,7 +120,6 @@ function initEntryDraft() {
       setSample(false, sample.full);
     } else {
       clearForm();
-      setFullFormOpen(false, false);
       setSample(sample.quick, false);
     }
     save('Saved to journal', 'Saved to journal; couldn’t update the local draft.');
@@ -131,10 +132,9 @@ function initEntryDraft() {
   byId('clearEntryDraft').addEventListener('click', () => {
     resetQuick();
     clearForm();
-    setFullFormOpen(false, false);
     setSample(false, false);
     save('Not saved yet', 'Couldn’t clear the saved draft from this browser.');
-    byId('quickClaim').focus();
+    byId(byId('goDeeper').getAttribute('aria-pressed') === 'true' ? 'entryTitle' : 'quickClaim').focus();
   });
   for (const button of view.querySelectorAll('[data-entry-sample]')) {
     button.addEventListener('click', () => {

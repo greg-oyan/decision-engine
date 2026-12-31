@@ -2,17 +2,18 @@ const { test, expect } = require('@playwright/test');
 const { readFile } = require('node:fs/promises');
 
 async function saveQuickDecision(page, claim) {
+  await page.locator('#quickMode').click();
   await page.getByLabel('What will happen').fill(claim);
   await page.getByRole('slider', { name: 'How sure' }).press('ArrowRight');
   const date = page.getByLabel('By when');
   await date.fill(await date.getAttribute('min'));
-  await page.getByRole('button', { name: 'Save Quick Entry' }).click();
+  await page.getByRole('button', { name: 'Save quick log' }).click();
 }
 
 async function openView(page, name) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/?live=1', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name, exact: true }).click();
   return errors;
 }
@@ -94,11 +95,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     test('shows sourced feedback immediately after a practice forecast', async ({ page }) => {
       await openView(page, 'Practice');
+      await page.getByRole('button', { name: 'Space and history warm-up' }).click();
       const source = page.getByRole('link', { name: 'NASA · Apollo 11' });
       await expect(page.getByRole('heading', { name: /Did Apollo 11 land/ })).toBeVisible();
       await expect(source).toBeHidden();
       await page.getByRole('slider', { name: 'Probability the answer is yes' }).press('End');
-      await page.getByRole('button', { name: 'Submit practice forecast', exact: true }).click();
+      await page.getByRole('button', { name: 'Lock in my answer', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Verified answer: Yes' })).toBeVisible();
       await expect(source).toBeVisible();
       await expect(source).toHaveAttribute('href', 'https://www.nasa.gov/mission/apollo-11/');
@@ -110,7 +112,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       const errors = await openView(page, 'Live Room');
       await expect(page.getByRole('heading', { name: 'Live Room', exact: true })).toBeVisible();
       await expect(page.getByLabel('Room server URL')).toHaveValue('');
-      await expect(page.getByRole('combobox', { name: 'Question pack' }).getByRole('option')).toHaveText(['Calibration basics']);
+      await expect(page.getByRole('combobox', { name: 'Question pack' }).getByRole('option')).toHaveText(['Harder than they look', 'How many on the other side see you as an enemy?', 'Space and history warm-up']);
       await expect(page.getByRole('button', { name: 'Open Room', exact: true })).toBeVisible();
       await expect(page.getByRole('textbox', { name: 'Room code', exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Join Room', exact: true })).toBeVisible();
